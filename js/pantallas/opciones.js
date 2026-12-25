@@ -8,6 +8,7 @@ import { PASILLOS } from '../datos/clasificar.js';
 import { ajuste, ponerAjuste, articulos, compras } from '../datos/estado.js';
 import { leerNevera } from '../datos/bd.js';
 import { descargarCopia, leerCopia, importarCopia, copiaAnterior, deshacerImportacion } from '../datos/copia.js';
+import { fichas } from '../dialogos/novedades.js';
 import { ordenPasillos } from './lista.js';
 import { GUIA, NOVEDADES, VERSION } from '../ayuda.js';
 
@@ -92,11 +93,6 @@ function moverPasillo(id, salto) {
 
 // ---------- Ayuda ----------
 
-const fichas = (titulo, lista) => ventana({
-  titulo, clase: 'alta',
-  cuerpo: h('div', { class: 'pila' }, lista.map((f) => h('section', { class: 'ficha' },
-    h('h3', {}, f.titulo), f.texto && h('p', {}, f.texto), f.puntos && h('ul', {}, f.puntos.map((x) => h('li', {}, x)))))),
-});
 
 let protegido = null;
 navigator.storage?.persisted?.().then((si) => { protegido = si; });

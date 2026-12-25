@@ -2,11 +2,13 @@
 
 import * as m from '../js/datos/modelo.js';
 import { sumarDias, diasHasta, hoy, moverMes } from '../js/util/fechas.js';
-import { aNumero, parecidos } from '../js/util/texto.js';
+import { aNumero, limpiarNombre, parecidos, precioDeCampo } from '../js/util/texto.js';
 import { emojiDe, pasilloDe } from '../js/datos/clasificar.js';
-import { leerCodigo, unidadesDe } from '../js/servicios/codigos.js';
+import { leerCodigo, unidadesDe, unidadesDeTicket } from '../js/servicios/codigos.js';
 import { leerRespuesta, textoRecetas } from '../js/servicios/ia.js';
 import { leerCopia } from '../js/datos/copia.js';
+import { esPosterior } from '../js/dialogos/novedades.js';
+import { NOVEDADES, VERSION } from '../js/ayuda.js';
 
 const pruebas = [];
 const prueba = (nombre, fn) => pruebas.push([nombre, fn]);
@@ -104,6 +106,35 @@ prueba('texto de recetas', () => {
   const t = textoRecetas([p({ quantity: 2, lots: [lote(1, 1)] }), p({ id: 'h', name: 'Lejía', location: 'hogar', quantity: 1 })], new Set(['x']));
   igual([t.includes('PRIORIDAD (gastar'), t.includes('caduca mañana'), t.includes('1 ud. sin fecha'), t.includes('Lejía')], [true, true, true, false]);
 });
+
+prueba('la IA añade unidades del pack y nombre claro', () => igual(
+  leerRespuesta('1 | CERV LAGER PK9 33CL | 6,00 | 9 | Cerveza\n2 | PAN |  | 1 | Pan\n| 1 | SAL | 0,40 |'),
+  [{ qty: 1, name: 'CERV LAGER PK9 33CL', price: 6, units: 9, clean: 'Cerveza' }, { qty: 2, name: 'PAN', units: 1, clean: 'Pan' }, { qty: 1, name: 'SAL', price: 0.4 }]));
+
+prueba('unidades en nombres de ticket', () => igual(
+  ['CERV LAGER PK9 33CL', 'PACK 9 CERVEZA', 'YOG NAT 4X', 'CERVEZA 33CLX6', 'HUEVOS L DOCENA', 'HUEVOS MEDIA DOCENA', 'LECHE ENT 1L', 'AGUA 6X1,5L', 'COCA COLA 2L', 'PAN'].map(unidadesDeTicket),
+  [9, 9, 4, 6, 12, 6, undefined, 6, undefined, undefined]));
+prueba('nombres sin pack ni tamaños', () => igual(
+  ['Cerveza pack 9 x 33cl', 'Pack de 9 cervezas', 'Pack 9 latas cerveza', 'Leche entera 1 L', 'YOG NAT 4X', 'Cerveza 0,0 (6 uds.)', 'Tomate frito', 'Pack 6', 'Café molido 250 g'].map(limpiarNombre),
+  ['Cerveza', 'Cervezas', 'Cerveza', 'Leche entera', 'YOG NAT', 'Cerveza 0,0', 'Tomate frito', 'Pack 6', 'Café molido']));
+prueba('precio de un pack por unidad', () => igual([m.precioUnidad(6, 9), m.precioUnidad(6), m.precioUnidad(undefined, 9), Math.round(m.precioUnidad(6, 9) * 900) / 100], [0.6667, 6, undefined, 6]));
+prueba('un precio sin tocar conserva sus decimales', () => igual([precioDeCampo('0,67', 0.6667), precioDeCampo('0,70', 0.6667), precioDeCampo('', 1)], [0.6667, 0.7, undefined]));
+prueba('precios raros', () => igual([m.precioRaro(0.67, 6), m.precioRaro(6, 0.67), m.precioRaro(1, 1.3), m.precioRaro(undefined, 6)], [true, true, false, false]));
+prueba('un pack cuesta en Gastos lo que el pack', () => igual(m.totalCompra({ lines: [{ qty: 1, price: 6, units: 9 }] }), 6));
+prueba('corregir una compra arregla el precio del producto', () => {
+  const antes = { name: 'CERV', qty: 9, price: 6 };
+  const ahora = { name: 'CERV', qty: 1, price: 6, units: 9 };
+  const r = m.corregirPrecio(p({ price: 6 }), antes, ahora, 'cerv');
+  igual([r.price, r.packs], [0.6667, { cerv: 9 }]);
+  igual(m.corregirPrecio(p({ price: 0.5 }), antes, ahora, 'cerv').price, 0.5);
+});
+prueba('desempaquetar cuenta las unidades sueltas', () => {
+  const r = m.desempaquetar(p({ quantity: 2, price: 6, min: 0, aliases: ['CERV'], lots: [lote(1, 5)], opened: [{ openedAt: hoy(), expiry: hoy() }] }), 9);
+  igual([r.quantity, r.price, r.lots, r.packs, r.min], [10, 0.6667, [lote(9, 5)], { cerv: 9 }, 1]);
+});
+prueba('el historial compara precios por unidad', () => igual(
+  m.historialPrecios(p(), [{ date: '2026-01-01', lines: [{ name: 'Leche', qty: 1, price: 6, units: 6 }] }]).map((x) => x.price), [1]));
+prueba('orden de versiones y novedades al día', () => igual([esPosterior('1.10', '1.9'), esPosterior('1.1', '1.1'), esPosterior('2.0', '1.9'), NOVEDADES[0].version === VERSION], [true, false, true, true]));
 
 prueba('leer una copia de Nevera', () => {
   const c = leerCopia({

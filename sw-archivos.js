@@ -1,5 +1,5 @@
 // Generado por herramientas/preparar.ps1. No editar a mano.
-self.HUELLA = 'de2108df3ffe';
+self.HUELLA = 'dd41ceea7772';
 self.ARCHIVOS = [
   './',
   './css/base.css',
@@ -19,9 +19,12 @@ self.ARCHIVOS = [
   './js/datos/diccionario.js',
   './js/datos/estado.js',
   './js/datos/modelo.js',
+  './js/dialogos/compra.js',
   './js/dialogos/con-ia.js',
   './js/dialogos/escanear.js',
+  './js/dialogos/linea.js',
   './js/dialogos/mover.js',
+  './js/dialogos/novedades.js',
   './js/dialogos/producto.js',
   './js/dialogos/reparto.js',
   './js/dialogos/ticket.js',

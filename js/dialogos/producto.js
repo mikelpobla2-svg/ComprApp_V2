@@ -3,7 +3,7 @@
 import { h, boton, campoNumero, selector, pista } from '../util/dom.js';
 import { ventana, avisar, confirmar, elegir, hacer } from '../util/dialogo.js';
 import { corta, sumarDias, textoQuedan } from '../util/fechas.js';
-import { aNumero, comparable, enCampo, euros, parecidos, simple } from '../util/texto.js';
+import { aNumero, comparable, enCampo, euros, parecidos, precioDeCampo, simple } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { emojiDe, pasilloDe, PASILLOS, ORDEN_PASILLOS } from '../datos/clasificar.js';
 import { articulos, categorias, compras, guardarProducto } from '../datos/estado.js';
@@ -161,13 +161,33 @@ export function abrirFormulario(original, borrador = {}) {
   const precio = h('input', { inputMode: 'decimal', placeholder: '0,00', value: enCampo(p.price) });
   const historial = original ? m.historialPrecios(p, compras()).slice(-5) : [];
 
+  /** Quien solo sabe lo que costó el pack lo escribe tal cual y lo reparte con este botón. */
+  const repartir = boton('enlace', () => {
+    const total = aNumero(precio.value);
+    if (total !== undefined) precio.value = enCampo(total / unidadesPack());
+  }, '');
+  const unidadesPack = () => Math.max(1, ...codigos.map((c) => c.qty));
+  function pintarRepartir() {
+    repartir.hidden = unidadesPack() < 2;
+    repartir.textContent = `Es el precio del pack: dividir entre ${unidadesPack()}`;
+  }
+
+  /** En un producto nuevo, la cantidad sigue a lo que trae el código mientras no la cambies. */
+  function ajustarCantidad(antes, ahora) {
+    if (original || cantidad.leer() !== antes) return;
+    cantidad.poner(ahora);
+    if (!minTocado) minimo.poner(ahora > 1 ? 1 : 0);
+    pintarLotes();
+  }
+
   // ---------- Códigos ----------
   const zonaCodigos = h('div', { class: 'pila' });
   const codigo = h('input', { inputMode: 'numeric', placeholder: 'Código de barras', 'aria-label': 'Código de barras', autocomplete: 'off' });
   function pintarCodigos() {
+    pintarRepartir();
     zonaCodigos.replaceChildren(
       ...codigos.map((c) => h('div', { class: 'quitable' }, h('span', {}, `Código ${c.code}`),
-        h('label', { class: 'mini-campo' }, 'trae', h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(c.qty), 'aria-label': 'Unidades que trae este código', onchange: (e) => { const qty = Math.max(1, Math.floor(Number(e.target.value) || 1)); codigos = codigos.map((x) => (x === c ? { ...c, qty } : x)); pintarCodigos(); } }), 'ud.'),
+        h('label', { class: 'mini-campo' }, 'trae', h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(c.qty), 'aria-label': 'Unidades que trae este código', onchange: (e) => { const qty = Math.max(1, Math.floor(Number(e.target.value) || 1)); codigos = codigos.map((x) => (x === c ? { ...c, qty } : x)); ajustarCantidad(c.qty, qty); pintarCodigos(); } }), 'ud.'),
         h('button', { type: 'button', 'aria-label': `Quitar código ${c.code}`, onclick: () => { codigos = codigos.filter((x) => x !== c); pintarCodigos(); } }, '✕'))),
       ...quitables(alias, (a) => `En el ticket: ${a}`, (a) => { alias = alias.filter((x) => x !== a); pintarCodigos(); }));
   }
@@ -175,18 +195,44 @@ export function abrirFormulario(original, borrador = {}) {
     codigo.value = '';
     if (!leido || codigos.some((c) => c.code === leido.code)) return;
     const otro = articulos().find((x) => x.id !== p.id && m.tieneCodigo(x, leido.code) && comparable(x.name) !== comparable(nombre.value));
-    if (otro && !(await confirmar(`Ese código ya es de «${otro.name}». ¿Lo pongo también aquí?`, { titulo: 'Código repetido', aceptar: 'Ponerlo' }))) return;
+    const copiar = otro && !original && !nombre.value.trim();
+    if (otro && !copiar && !(await confirmar(`Ese código ya es de «${otro.name}». ¿Lo pongo también aquí?`, { titulo: 'Código repetido', aceptar: 'Ponerlo' }))) return;
+    const ponerUnidades = (qty) => {
+      codigos = codigos.map((c) => (c.code === leido.code ? { ...c, qty } : c));
+      ajustarCantidad(1, qty);
+    };
     codigos = [...codigos, { code: leido.code, qty: 1 }];
     if (leido.expiry && !fechaNueva.value) fechaNueva.value = leido.expiry;
+    if (copiar) copiarDe(otro, ponerUnidades, leido.code);
     if (leido.price !== undefined && !precio.value) precio.value = enCampo(leido.price);
     pintarCodigos();
     pintarLotes();
+    if (copiar) return;
     const ficha = await buscarEnCatalogo(leido.code);
     if (!ficha || !v.el.open) return;
-    if (ficha.units) codigos = codigos.map((c) => (c.code === leido.code ? { ...c, qty: ficha.units } : c));
-    if (!nombre.value.trim()) nombre.value = ficha.name;
-    if (!foto && ficha.image) foto = (await traerFoto(ficha.image)) ?? ficha.image;
+    if (ficha.units) ponerUnidades(ficha.units);
+    const cambiar = original && comparable(ficha.name) !== comparable(nombre.value) &&
+      (await confirmar(`En el catálogo se llama «${ficha.name}». ¿Uso ese nombre y su foto?`, { titulo: 'Nombre del catálogo', aceptar: 'Usarlos', cancelar: 'Dejar el mío' }));
+    if (cambiar || !nombre.value.trim()) nombre.value = ficha.name;
+    if ((cambiar || !foto) && ficha.image) foto = (await traerFoto(ficha.image)) ?? ficha.image;
     pintarCodigos();
+    pintarNombre();
+  }
+
+  /** El código ya es de un producto que está en otro sitio: se rellena con sus datos. */
+  function copiarDe(otro, ponerUnidades, code) {
+    nombre.value = otro.name;
+    precio.value = enCampo(otro.price);
+    foto ??= otro.image;
+    categoria ||= otro.category ?? '';
+    diasTipicos.value = otro.typicalDays ?? '';
+    diasAbierto.value = otro.openDays ?? '';
+    esencial.checked = otro.essential;
+    granel.checked = !!otro.bulk;
+    ponerUnidades(otro.codes.find((c) => c.code === code).qty);
+    minimo.poner(otro.min);
+    minTocado = true;
+    pintarCategorias();
     pintarNombre();
   }
 
@@ -206,6 +252,7 @@ export function abrirFormulario(original, borrador = {}) {
     h('div', { class: 'campo' }, h('span', {}, 'Cantidad'), cantidad.el),
     zonaCaducidad,
     h('label', {}, 'Precio por unidad (€)', precio),
+    repartir,
     historial.length > 1 && pista(`Últimos precios: ${historial.map((x) => `${euros(x.price)} (${corta(x.date)})`).join(' → ')}`),
     h('label', { class: 'linea-interruptor' }, h('span', {}, '⭐ Esencial', h('small', {}, 'Entra solo en la lista cuando queda poco')), esencial),
     h('div', { class: 'dos' },
@@ -263,7 +310,7 @@ export function abrirFormulario(original, borrador = {}) {
         if (!que) return undefined;
         if (que === 'sumar') {
           v.cerrar();
-          return total > 0 && sumarUnidades(repetido, total, { caducidad: fechaNueva.value || undefined, precio: aNumero(precio.value) });
+          return total > 0 && sumarUnidades(repetido, total, { caducidad: fechaNueva.value || undefined, precio: precioDeCampo(precio.value, p.price) });
         }
       }
     }
@@ -278,7 +325,7 @@ export function abrirFormulario(original, borrador = {}) {
       ...p,
       name: texto, location: sitio, category: categoria || undefined, image: foto,
       quantity: total, min: minimo.leer() ?? 0, ideal: ideal.leer(),
-      essential: esencial.checked, bulk: granel.checked, price: aNumero(precio.value),
+      essential: esencial.checked, bulk: granel.checked, price: precioDeCampo(precio.value, p.price),
       typicalDays: tipicos, openDays: Math.floor(Number(diasAbierto.value)) || undefined,
       section: pasillo.value || undefined,
       lots: lotes, opened: abiertos, codes: codigos, aliases: alias,

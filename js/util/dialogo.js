@@ -87,6 +87,12 @@ export function ocultarMensaje() {
   document.querySelector('#mensaje').hidden = true;
 }
 
+/** El mensaje vuelve a su sitio antes de cerrar la ventana en la que estaba. */
+export function recogerMensaje(ventanaQueCierra) {
+  const caja = document.querySelector('#mensaje');
+  if (ventanaQueCierra.contains(caja)) document.body.append(caja);
+}
+
 /** Mensaje breve. deshacer: cambios que devolvió aplicar(). acciones: [[texto, función], ...]. */
 export function mensaje(texto, { deshacer, acciones = [] } = {}) {
   const caja = document.querySelector('#mensaje');
@@ -96,6 +102,8 @@ export function mensaje(texto, { deshacer, acciones = [] } = {}) {
     ...acciones.map((a) => opcion(...a)),
     ...(deshacer?.length ? [opcion('Deshacer', () => aplicar(deshacer))] : []),
   );
+  // Con la cámara abierta, el mensaje va dentro: si no, quedaría tapado.
+  (document.querySelector('dialog.escaner[open]') ?? document.body).append(caja);
   caja.hidden = false;
   clearTimeout(reloj);
   reloj = setTimeout(ocultarMensaje, deshacer || acciones.length ? 7000 : 3500);

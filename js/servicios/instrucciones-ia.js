@@ -1,19 +1,22 @@
-// Textos que se copian o comparten con la IA (Gemini, ChatGPT...). Recuperados de Nevera.
+// Textos que se copian o comparten con la IA (Gemini, ChatGPT...). Recuperados de Nevera y ampliados.
 
 export const PEDIR_TICKET = `Te paso la foto de un ticket de supermercado. Devuélvelo SOLO como una lista, una línea por producto, con este formato exacto (sin cabecera, sin explicaciones, sin tabla de markdown):
 
-cantidad | nombre tal como sale en el ticket | precio por unidad en euros
+cantidad | nombre tal como sale en el ticket | precio en euros | unidades que trae cada uno | nombre claro
 
 Reglas:
-- Copia el nombre exactamente como aparece impreso, sin ampliar abreviaturas ni corregirlo.
-- La cantidad es el número de unidades. Si un producto va por peso, pon 1.
-- El precio es por unidad: si compro 2 y el total de la línea es 1,80, el precio es 0,90. Usa coma o punto decimal, sin el símbolo €.
+- Copia el nombre del ticket exactamente como aparece impreso, sin ampliar abreviaturas ni corregirlo.
+- La cantidad es la del ticket. Un pack cuenta como 1, traiga lo que traiga. Si un producto va por peso, pon 1 y el importe total.
+- El precio es el de cada uno de los que cuentas en cantidad: si compro 2 y el total de la línea es 1,80, el precio es 0,90. En un pack, es el precio del pack entero. Usa coma o punto decimal, sin el símbolo €.
+- Unidades que trae: si es un pack de cosas que se gastan de una en una (latas, botellas, huevos, yogures, rollos), pon cuántas trae según el ticket. Si no es un pack o no se sabe, pon 1.
+- Nombre claro: cómo lo llamaría yo en casa, corto y sin abreviaturas, sin la palabra pack, sin unidades, tamaños ni marca.
 - Ignora descuentos, totales, IVA, bolsas y cualquier línea que no sea un producto.
 - No inventes datos ni códigos de barras.
 
 Ejemplo:
-2 | LECHE ENT 1L | 0,89
-1 | YOG NAT 4X | 1,45`;
+2 | LECHE ENT 1L | 0,89 | 1 | Leche entera
+1 | CERV LAGER PK9 33CL | 6,00 | 9 | Cerveza
+1 | YOG NAT 4X | 1,45 | 4 | Yogur natural`;
 
 export const PEDIR_LISTA = `Te paso la foto de productos de mi casa (por ejemplo especias, latas o botes). Devuélvelo SOLO como una lista, una línea por producto, con este formato exacto (sin cabecera, sin explicaciones, sin tabla de markdown):
 
@@ -21,7 +24,8 @@ cantidad | nombre del producto
 
 Reglas:
 - Lee el nombre de la etiqueta de cada envase (tipo y marca, por ejemplo: Pimentón dulce Carmencita).
-- Si hay varios iguales, pon cuántos hay en cantidad; si no, 1.
+- Si hay varios iguales, pon cuántos hay en cantidad; si no, 1. De un pack, cuenta las unidades que trae.
+- En el nombre no pongas la palabra pack, ni unidades, ni tamaños.
 - No inventes productos que no se vean o no se lean.
 
 Ejemplo:

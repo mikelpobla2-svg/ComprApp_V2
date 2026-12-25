@@ -1,6 +1,7 @@
 // Busca un código de barras en las bases abiertas de Open Food Facts y hermanas.
 // Es lo único que la app consulta en internet, y solo envía el código.
 
+import { limpiarNombre } from '../util/texto.js';
 import { unidadesDe } from './codigos.js';
 
 const BASES = ['openfoodfacts', 'openbeautyfacts', 'openproductsfacts', 'openpetfoodfacts'];
@@ -13,7 +14,7 @@ async function consultar(base, codigo) {
   const datos = respuesta.ok ? await respuesta.json() : null;
   if (datos?.status !== 1) throw new Error('no está');
   const p = datos.product;
-  const nombre = [p.product_name_es || p.product_name, p.brands?.split(',')[0]].filter(Boolean).join(' - ');
+  const nombre = [limpiarNombre(p.product_name_es || p.product_name || ''), p.brands?.split(',')[0]].filter(Boolean).join(' - ');
   if (!nombre) throw new Error('sin nombre');
   return {
     name: nombre,

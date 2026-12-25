@@ -28,14 +28,13 @@ async function ponerCaducidad(antes, n) {
   await hacer([guardarProducto(nuevo)], `${antes.name}: caduca el ${corta(fecha)}`);
 }
 
-/** extra: más botones para el mensaje. */
-export function sumarUnidades(p, n = 1, { caducidad, precio, extra = [] } = {}) {
+export function sumarUnidades(p, n = 1, { caducidad, precio } = {}) {
   const nuevo = m.sumar(p, n, caducidad);
   if (precio !== undefined) nuevo.price = precio;
   const conFecha = !m.sinCaducidad(p.location);
   const nota = caducidad && conFecha ? ` · caduca el ${corta(caducidad)}` : '';
   return hacer([guardarProducto(nuevo)], `+${n} ${p.name} · ahora ${nuevo.quantity}${nota}`, {
-    acciones: [...(conFecha && !caducidad ? [['📅 Caducidad', () => ponerCaducidad(p, n)]] : []), ...extra],
+    acciones: conFecha && !caducidad ? [['📅 Caducidad', () => ponerCaducidad(p, n)]] : [],
   });
 }
 
@@ -46,11 +45,11 @@ function avisoStock(antes, ahora) {
   return { nota: ' · queda poco', acciones: [['🛒 A la lista', () => ponerEnLista(buscarProducto(ahora.id))]] };
 }
 
-export function gastarUnidades(p, n = 1, { abiertasPrimero = false, extra = [] } = {}) {
+export function gastarUnidades(p, n = 1, { abiertasPrimero = false } = {}) {
   if (p.quantity === 0) return null;
   const nuevo = m.gastar(p, n, { abiertasPrimero });
   const { nota, acciones } = avisoStock(p, nuevo);
-  return hacer([guardarOBorrar(nuevo)], `−${n} ${p.name} · ahora ${nuevo.quantity}${nota}`, { acciones: [...acciones, ...extra] });
+  return hacer([guardarOBorrar(nuevo)], `−${n} ${p.name} · ahora ${nuevo.quantity}${nota}`, { acciones });
 }
 
 export async function abrirUnidad(p) {

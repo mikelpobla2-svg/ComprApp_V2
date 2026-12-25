@@ -8,6 +8,8 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - No subir ni publicar nada sin preguntar. El repositorio de GitHub lo crea el usuario.
 - Consultar antes de añadir algo que exija pagar, crear cuentas o enviar datos a un servidor.
 - Sin contraseñas, claves, datos personales ni copias de seguridad en el repositorio.
+- **Cada versión que vaya a subir**: `VERSION` un punto más y sus notas en `NOVEDADES` (`js/ayuda.js`), en lenguaje llano. Se enseñan una vez; tras «Entendido» no vuelven a salir.
+- En casa se cuentan unidades y los nombres no llevan «pack». El nombre del ticket sí puede llevarlo.
 - No pedirle que borre Nevera hasta que haya comprobado sus datos en ComprApp.
 
 ## Decisiones
@@ -16,7 +18,9 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - **Rutas siempre relativas**: GitHub Pages sirve la app en una subcarpeta.
 - **Nevera y ComprApp comparten origen** (`usuario.github.io`). Por eso la base de datos se llama `comprapp`, las cachés empiezan por `comprapp-` y `sw.js` solo borra las suyas. Nunca escribir en la base `nevera`.
 - **Los campos de producto conservan los nombres de Nevera** (`quantity`, `lots`, `opened`…) para que sus copias se importen sin traducir.
-- **La IA va por copiar y pegar**: sin claves ni servidores. El formato es `cantidad | nombre | precio`.
+- **La IA va por copiar y pegar**: sin claves ni servidores. El formato del ticket es `cantidad | nombre | precio | unidades que trae | nombre claro`; las tres últimas columnas pueden faltar.
+- **Packs**: en la compra, `qty` y `price` son los del ticket y `units`, lo que trae cada uno (sin `units`, 1). En el producto, `quantity` y `price` son siempre por unidad. `packs` guarda, por nombre de ticket, cuántas trae: manda sobre lo que diga la IA.
+- **Corregir una compra no toca lo que hay en casa**, solo el gasto y, si el producto seguía con ese precio, su precio.
 - **Colores con `light-dark()`** en `css/base.css`. Necesita navegadores de mediados de 2024 en adelante.
 
 ## Cómo está hecho
@@ -28,7 +32,7 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 | `js/datos/bd.js`, `copia.js` | IndexedDB; copias, importación y lectura de Nevera. |
 | `js/acciones.js` | Lo que hace el usuario: guarda, avisa y ofrece Deshacer. |
 | `js/pantallas/` | Una función por pantalla que devuelve título y contenido. `app.js` la repinta al cambiar algo. |
-| `js/dialogos/` | Ventanas: producto, mover, escanear, ticket, varios, reparto. |
+| `js/dialogos/` | Ventanas: producto, mover, escanear, ticket, varios, reparto, corregir compra, novedades. `linea.js` son los campos comunes de una línea de compra. |
 | `js/servicios/` | Cámara, códigos GS1, catálogos, fotos, compartir, textos para la IA. |
 | `js/util/` | `h()` crea elementos (el texto nunca se interpreta como HTML), ventanas, fechas, texto. |
 | `css/cocina.css`, `cocina-dibujo.js` | La cocina de inicio, recuperada de Nevera. |
@@ -41,10 +45,18 @@ Todo cambio de datos pasa por `aplicar()` o `hacer()`. Las fechas son textos `AA
 
 Deshacer en todo, tema claro/oscuro, lista por pasillos, modo compra, «Quiero tener», «Lo he tirado», importar tickets con varias líneas del mismo producto, copia de seguridad comprobada y reversible. Lo escrito a mano en la lista entra en casa al guardar la compra (en Nevera se perdía).
 
-## Estado (25-12-2026): versión 1.0, sin publicar
+## Estado (25-12-2026): 1.0 publicada; 1.1 lista para que la suba el usuario
 
-**Comprobado**
-- 35 pruebas de lógica en `/pruebas/`.
+Publicada en <https://mikelpobla2-svg.github.io/ComprApp_V2/>. El usuario hace `git push`.
+
+**Comprobado en la 1.1**
+- Ticket con packs, corrección de una compra mal contada, precio raro, producto en dos sitios, deshacer.
+- Unir un código a un pack y nombre del catálogo, con respuestas simuladas del catálogo.
+- En Chrome real: actualizar de 1.0 a 1.1 sin perder datos, novedades una sola vez, sin conexión, y escaneo seguido con cámara simulada (un código quieto delante cuenta una vez).
+- Que una IA real respete el formato nuevo del ticket está **sin comprobar**.
+
+**Comprobado en la 1.0**
+- 35 pruebas (46 desde la 1.1) de lógica en `/pruebas/`.
 - Todas las pantallas a 320 y 375 px, y varias también en oscuro.
 - Añadir, abrir, tirar, mover, apuntar, modo compra, ticket, varios, categorías, deshacer.
 - Copia de ida y vuelta idéntica. Importación desde una base de Nevera con datos inventados, sin modificarla.
@@ -58,4 +70,6 @@ Deshacer en todo, tema claro/oscuro, lista por pasillos, modo compra, «Quiero t
 
 ## Ideas pendientes
 
-- Compartir la casa entre varias personas: necesita servidor o cuentas, hay que consultarlo.
+- Compartir la casa entre varias personas: el usuario quiere hacerlo hacia mediados de enero de 2027 con un mini PC propio como servidor. Hablar antes cómo se accede desde fuera de casa y las copias.
+- Descuentos del ticket y productos por peso: explicados al usuario, sin decidir. No hacerlos sin que lo pida.
+- Descartado por ahora: repetir la compra habitual y presupuesto mensual.

@@ -91,6 +91,18 @@ export function leerCodigo(texto) {
   return enlace(limpio) ?? conParentesis(limpio) ?? seguido(limpio) ?? { code: limpio };
 }
 
+/** Lo mismo que unidadesDe con las abreviaturas de los tickets: 'CERV PK9' -> 9, 'YOG NAT 4X' -> 4. */
+export function unidadesDeTicket(texto) {
+  const t = (texto ?? '').toLowerCase();
+  if (/\bdocena\b/.test(t)) return /\bmedia\b/.test(t) ? 6 : 12;
+  const m =
+    t.match(/\b(?:pack|pk)[\s.-]*(?:de\s+)?(\d{1,3})\b/) ??
+    t.match(/\b(\d{1,3})\s*(?:pack|pk|x|u|un)\b/) ??
+    t.match(/(?:\b|\d(?:cl|ml|l|g))x\s*(\d{1,3})\b(?!\s*(?:cl|ml|kg|gr?|l)\b)/);
+  const n = Number(m?.[1]);
+  return n >= 2 && n <= 100 ? n : unidadesDe(t);
+}
+
 /** Unidades de un paquete según su texto: '6 x 125 g' -> 6, '12 huevos' -> 12. */
 export function unidadesDe(texto) {
   if (!texto) return undefined;

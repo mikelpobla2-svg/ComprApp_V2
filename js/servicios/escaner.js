@@ -2,7 +2,7 @@
 // y, si no (iPhone y otros), el lector incluido en vendor/zxing.
 
 import { h } from '../util/dom.js';
-import { avisar, preguntar } from '../util/dialogo.js';
+import { avisar, preguntar, recogerMensaje } from '../util/dialogo.js';
 import { leerCodigo } from './codigos.js';
 import { elegirFoto } from './fotos.js';
 
@@ -56,7 +56,13 @@ async function escribirlo() {
   return preguntar('Escribe el código de barras', { modo: 'numeric', aceptar: 'Buscar' });
 }
 
-/** Abre el escáner. Devuelve { code, expiry?, price? } o null si se cancela. */
+/**
+ * Deja la cámara abierta y llama a alLeer({ code, expiry?, price? }) con cada producto,
+ * hasta que se pulsa «Listo». alLeer puede abrir ventanas: mientras, no se lee nada.
+ */
+export const escanearSeguido = (alLeer) => conCamara(alLeer);
+
+/** Lee un solo código. Devuelve { code, expiry?, price? } o null si se cancela. */
 export async function escanear() {
   const texto = await conCamara();
   if (texto === 'foto') return leerCodigo(await porFoto());
@@ -64,7 +70,10 @@ export async function escanear() {
   return leerCodigo(texto);
 }
 
-function conCamara() {
+/** Un código que sigue delante de la cámara no cuenta otra vez hasta que se aparta este rato. */
+const ESPERA_REPETIDO_MS = 2000;
+
+function conCamara(alLeer) {
   return new Promise((ok) => {
     let flujo = null;
     let fin = false;
@@ -72,21 +81,54 @@ function conCamara() {
       if (fin) return;
       fin = true;
       flujo?.getTracks().forEach((t) => t.stop());
+      recogerMensaje(dialogo);
       dialogo.remove();
       ok(valor);
     };
+    // ---------- Varios seguidos ----------
+    const vistos = new Map(); // código -> cuándo se vio por última vez
+    let ultimo = null;
+    let ocupado = false;
+    let leidos = 0;
+    const hayOtraVentana = () => [...document.querySelectorAll('dialog[open]')].at(-1) !== dialogo;
+    async function procesar(leido) {
+      if (!leido || ocupado) return;
+      ocupado = true;
+      ultimo = leido.code;
+      try {
+        await alLeer(leido);
+        leidos++;
+        aviso.textContent = `${leidos === 1 ? '1 leído' : `${leidos} leídos`}. Pon el siguiente; para repetir el mismo, apártalo y vuelve a ponerlo.`;
+      } finally {
+        ocupado = false;
+        vistos.set(leido.code, Date.now());
+      }
+    }
+    function alVer(texto) {
+      const leido = leerCodigo(texto);
+      const reciente = Date.now() - (vistos.get(leido.code) ?? 0) < ESPERA_REPETIDO_MS;
+      vistos.set(leido.code, Date.now());
+      if (reciente) return;
+      navigator.vibrate?.(60);
+      procesar(leido);
+    }
+    const otraForma = async (cual, pedir) => {
+      if (!alLeer) return terminar(cual);
+      return procesar(leerCodigo(await pedir()));
+    };
+
     const video = h('video', { playsInline: true, muted: true });
     const luz = h('button', { type: 'button', hidden: true, onclick: () => cambiarLuz() }, '🔦 Luz');
     const aviso = h('p', { class: 'esc-aviso' }, 'Abriendo la cámara…');
-    const dialogo = h('dialog', { class: 'escaner', 'aria-label': 'Escanear código', oncancel: () => terminar(null) },
+    const dialogo = h('dialog', { class: 'escaner', 'aria-label': 'Escanear código', oncancel: () => terminar(null), onclose: () => terminar(null) },
       video,
       h('div', { class: 'esc-marco', 'aria-hidden': 'true' }),
       aviso,
       h('div', { class: 'esc-botones' },
         luz,
-        h('button', { type: 'button', onclick: () => terminar('foto') }, '📸 Foto'),
-        h('button', { type: 'button', onclick: () => terminar('teclado') }, '⌨️ Escribir'),
-        h('button', { type: 'button', onclick: () => terminar(null) }, 'Cancelar')),
+        h('button', { type: 'button', onclick: () => otraForma('foto', porFoto) }, '📸 Foto'),
+        h('button', { type: 'button', onclick: () => otraForma('teclado', escribirlo) }, '⌨️ Escribir'),
+        h('button', { type: 'button', onclick: () => terminar(null) }, alLeer ? 'Listo' : 'Cancelar')),
     );
     document.body.append(dialogo);
     dialogo.showModal();
@@ -116,6 +158,12 @@ function conCamara() {
       const lienzo = document.createElement('canvas');
       const mirar = async () => {
         if (fin) return;
+        if (ocupado || hayOtraVentana()) {
+          // El último sigue delante de la cámara: que no cuente otra vez al volver.
+          if (ultimo) vistos.set(ultimo, Date.now());
+          setTimeout(mirar, 200);
+          return;
+        }
         try {
           let texto = null;
           if (nativo) texto = (await nativo.detect(video))[0]?.rawValue;
@@ -126,7 +174,8 @@ function conCamara() {
             ctx.drawImage(video, 0, 0);
             texto = await leerConZxing(ctx.getImageData(0, 0, lienzo.width, lienzo.height));
           }
-          if (texto) {
+          if (texto && alLeer) alVer(texto);
+          else if (texto) {
             navigator.vibrate?.(60);
             return terminar(texto);
           }

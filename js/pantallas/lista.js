@@ -2,7 +2,7 @@
 
 import { h, boton, etiqueta, contador, campoNumero } from '../util/dom.js';
 import { mensaje, ventana, hacer, elegir, avisar } from '../util/dialogo.js';
-import { euros, plural, porNombre, simple, aNumero, enCampo } from '../util/texto.js';
+import { euros, plural, porNombre, simple, enCampo, precioDeCampo } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { PASILLOS, ORDEN_PASILLOS, pasilloDe } from '../datos/clasificar.js';
 import { productos, articulos, ajuste, guardarProducto } from '../datos/estado.js';
@@ -76,7 +76,7 @@ function cantidadYPrecio(p) {
       ...p,
       name: (p.freeText && nombre.value.trim()) || p.name,
       listQty: cantidad.leer() || 1,
-      price: aNumero(precio.value),
+      price: precioDeCampo(precio.value, p.price),
     })]);
   };
   const v = ventana({

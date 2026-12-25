@@ -3,20 +3,22 @@
 import { h, boton, pista } from '../util/dom.js';
 import { ventana, confirmar, hacer } from '../util/dialogo.js';
 import { hoy } from '../util/fechas.js';
-import { aNumero, comparable, enCampo, euros, nombreBonito, parecidos, plural, porNombre } from '../util/texto.js';
+import { comparable, euros, limpiarNombre, nombreBonito, parecidos, plural, porNombre } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { articulos, productos, cambiarProducto, guardarProducto } from '../datos/estado.js';
 import { apuntarCompra } from '../acciones.js';
 import { ir } from '../navegacion.js';
+import { unidadesDeTicket } from '../servicios/codigos.js';
 import { PEDIR_TICKET } from '../servicios/instrucciones-ia.js';
 import { pasoIA } from './con-ia.js';
 import { camposReparto } from './reparto.js';
+import { camposLinea } from './linea.js';
 
 export function abrirTicket() {
   const v = ventana({
     titulo: 'Importar ticket', clase: 'alta', cerrarFuera: false,
     cuerpo: pasoIA({
-      instrucciones: PEDIR_TICKET, titulo: 'Ticket de la compra', archivo: 'ticket.jpg', ejemplo: '2 | LECHE ENT 1L | 0,89',
+      instrucciones: PEDIR_TICKET, titulo: 'Ticket de la compra', archivo: 'ticket.jpg', ejemplo: '2 | LECHE ENT 1L | 0,89\n1 | CERV PK9 | 6,00 | 9 | Cerveza',
       alLeer: (lineas) => { v.cerrar(); revisar(lineas.map(proponer)); },
     }),
   });
@@ -26,11 +28,22 @@ export function abrirTicket() {
 function proponer(linea) {
   const todos = articulos();
   const clave = comparable(linea.name);
+  const enCasa = nombreBonito(limpiarNombre(linea.clean ?? linea.name));
   const conocidos = todos.filter((p) => comparable(p.name) === clave || p.aliases.some((a) => comparable(a) === clave));
-  // Si está en varios sitios, primero el que estaba en la lista.
-  const conocido = conocidos.find(m.enLista) ?? conocidos[0];
-  const sugeridos = conocidos.length ? conocidos : parecidos(linea.name, todos).slice(0, 5);
-  return { ...linea, destino: conocido?.id ?? (sugeridos.length ? '' : 'nuevo'), sitio: '', conocido: !!conocido, sugeridos };
+  const tocayos = conocidos.length ? [] : todos.filter((p) => comparable(p.name) === comparable(enCasa));
+  // Si está en varios sitios, el que estaba en la lista; si no se sabe, se pregunta.
+  const candidatos = conocidos.length ? conocidos : tocayos;
+  const elegido = candidatos.length > 1 ? candidatos.find(m.enLista) : candidatos[0];
+  const sugeridos = candidatos.length ? candidatos : [...new Set([...parecidos(enCasa, todos), ...parecidos(linea.name, todos)])].slice(0, 5);
+  // Lo que se corrigió otra vez manda; si no, lo que diga la IA, el nombre o el código de barras.
+  const recordado = conocidos.map((p) => p.packs?.[clave]).find(Boolean);
+  const delCodigo = conocidos[0]?.codes.length === 1 ? conocidos[0].codes[0].qty : 1;
+  return {
+    ...linea, enCasa, sitio: '', sugeridos,
+    trae: recordado ?? (linea.units > 1 ? linea.units : unidadesDeTicket(linea.name) ?? delCodigo),
+    destino: elegido?.id ?? (sugeridos.length ? '' : 'nuevo'),
+    nota: !elegido ? (candidatos.length ? 'está en varios sitios: elige' : '') : conocidos.length ? '✓ reconocido' : '¿es este? compruébalo',
+  };
 }
 
 const opcion = (p) => h('option', { value: p.id }, `${p.name} (${m.SITIOS[p.location].nombre.toLowerCase()})`);
@@ -67,12 +80,13 @@ function revisar(lineas) {
       sitio.value = l.sitio;
       caja.className = `linea-ticket ${!l.destino ? 'falta' : l.destino === 'ignorar' ? 'ignorada' : ''}`;
       caja.replaceChildren(
-        h('strong', {}, l.name, l.conocido && h('small', {}, ' ✓ reconocido')),
+        h('strong', {}, l.name, l.nota && h('small', {}, ` ${l.nota}`)),
         destino,
-        ...(l.destino === 'nuevo' ? [sitio] : []),
-        h('div', { class: 'dos' },
-          h('label', {}, 'Cantidad', h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(l.qty), oninput: (e) => { l.qty = Math.max(1, Math.floor(Number(e.target.value) || 1)); resumen(); } })),
-          h('label', {}, 'Precio por unidad', h('input', { inputMode: 'decimal', placeholder: '0,00', value: enCampo(l.price), oninput: (e) => { l.price = aNumero(e.target.value); resumen(); } }))));
+        ...(l.destino === 'nuevo' ? [
+          h('label', {}, 'Nombre en casa', h('input', { value: l.enCasa, autocomplete: 'off', oninput: (e) => { l.enCasa = e.target.value; } })),
+          sitio,
+        ] : []),
+        camposLinea(l, { alCambiar: resumen, precioAnterior: () => articulos().find((p) => p.id === l.destino)?.price }));
     };
     pintar();
     return caja;
@@ -81,7 +95,9 @@ function revisar(lineas) {
 
   const v = ventana({
     titulo: 'Revisar ticket', clase: 'alta', cerrarFuera: false,
-    cuerpo: h('div', { class: 'pila' }, filas,
+    cuerpo: h('div', { class: 'pila' },
+      pista('¿Un pack? Deja la cantidad y el precio como en el ticket y pon en «Trae» cuántas unidades lleva: en casa entran sueltas.'),
+      filas,
       h('label', {}, 'Fecha de la compra', fecha),
       h('details', {}, h('summary', {}, '🏷️ Nombre y reparto (opcional)'), reparto.el)),
     pie: [h('div', { class: 'v-estado' }, estado), boton('', () => v.cerrar(), 'Cancelar'), aceptar],
@@ -96,19 +112,23 @@ function revisar(lineas) {
     for (const l of activas()) {
       const nombre = l.name.trim();
       const clave = comparable(nombre);
-      const id = l.destino === 'nuevo' ? creados.get(clave) : l.destino;
+      const enCasa = l.enCasa.trim() || nombreBonito(nombre);
+      const id = l.destino === 'nuevo' ? creados.get(comparable(enCasa)) : l.destino;
+      const unidades = l.qty * l.trae;
+      const precio = m.precioUnidad(l.price, l.trae);
       let p = cambiados.get(id) ?? articulos().find((x) => x.id === id);
-      if (p) p = m.comprar(p, l.qty, l.price);
+      if (p) p = m.comprar(p, unidades, precio);
       else {
         p = m.producto({
-          id: m.nuevoId(), name: nombreBonito(nombre), location: l.sitio || 'despensa', unplaced: !l.sitio, pending: true,
-          quantity: l.qty, min: l.qty > 1 ? 1 : 0, price: l.price,
+          id: m.nuevoId(), name: enCasa, location: l.sitio || 'despensa', unplaced: !l.sitio, pending: true,
+          quantity: unidades, min: unidades > 1 ? 1 : 0, price: precio,
         });
-        creados.set(clave, p.id);
+        creados.set(comparable(enCasa), p.id);
       }
       if (![p.name, ...p.aliases].some((a) => comparable(a) === clave)) p = { ...p, aliases: [...p.aliases, nombre] };
+      p = m.recordarPack(p, clave, l.trae);
       cambiados.set(p.id, p);
-      compra.push({ name: nombre, qty: l.qty, price: l.price, productId: p.id });
+      compra.push({ name: nombre, qty: l.qty, price: l.price, ...(l.trae > 1 && { units: l.trae }), productId: p.id });
     }
     v.cerrar();
     const cambios = [...cambiados.values()].map(guardarProducto);

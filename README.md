@@ -8,9 +8,9 @@ App para el móvil que lleva la cuenta de lo que hay en casa, lo que caduca, lo 
 - **Caducan**: lo urgente (3 días) y lo de la semana.
 - **Lista de la compra**: se escribe «3 tomates» y listo. Los productos esenciales entran solos. Se ordena por pasillos.
 - **Modo compra**: letra grande, pantalla siempre encendida y total del carro.
-- **Escanear**: gastar o añadir con el código de barras o el QR de la etiqueta.
-- **Tickets y fotos**: con la ayuda de tu app de IA (ChatGPT, Claude, Gemini…): la foto se comparte con ella y se pega aquí la respuesta.
-- **Gastos**: por meses y días, reparto de compras, precios y lo que se ha tirado.
+- **Escanear**: gastar o añadir varios productos seguidos con el código de barras o el QR de la etiqueta.
+- **Tickets y fotos**: con la ayuda de tu app de IA (ChatGPT, Claude, Gemini…): la foto se comparte con ella y se pega aquí la respuesta. Un pack entra en casa como unidades sueltas y en Gastos cuesta lo que el pack.
+- **Gastos**: por meses y días, reparto y corrección de compras, precios y lo que se ha tirado.
 - **Recetas**: prepara el texto para pedir recetas con lo que caduca antes.
 - **Copia de seguridad**: exportar, importar y traer los datos de la app Nevera.
 
@@ -34,7 +34,7 @@ Las pruebas están en <http://localhost:8080/pruebas/>.
 ## Publicar un cambio
 
 1. Cambia los archivos que toque.
-2. Si es una novedad, súbela en `js/ayuda.js` (`VERSION` y `NOVEDADES`).
+2. En `js/ayuda.js`, sube `VERSION` un punto (1.1 → 1.2) y añade arriba una entrada a `NOVEDADES`. La app la enseña al actualizarse hasta que se pulsa «Entendido».
 3. **Siempre**, antes de guardar en Git:
 
    ```powershell

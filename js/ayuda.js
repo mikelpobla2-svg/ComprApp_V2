@@ -1,9 +1,26 @@
-// Textos de ayuda y versión. Al publicar cambios visibles, añade una entrada a NOVEDADES.
+// Textos de ayuda y versión. En cada publicación: sube VERSION un punto (1.1 -> 1.2) y
+// añade arriba una entrada a NOVEDADES. La app la enseña una vez, hasta pulsar «Entendido».
 
-export const VERSION = '1.0';
+export const VERSION = '1.1';
 
 export const NOVEDADES = [
   {
+    version: '1.1',
+    titulo: 'Versión 1.1 · 25 dic 2026',
+    texto: 'Packs bien contados y compras que se pueden corregir.',
+    puntos: [
+      '📦 Packs: en el ticket, «Trae» dice cuántas unidades lleva. Un pack de 9 a 6 € entra como 9 unidades sueltas y en Gastos sigue costando 6 €. La app lo recuerda.',
+      '✨ Nombres limpios en casa: sin «pack», tamaños ni abreviaturas. El del ticket se guarda aparte.',
+      '✏️ Gastos → una compra → «Corregir»: cambia precios, cantidades, la fecha o las líneas.',
+      '⚠️ Aviso si un precio se aleja mucho del de la última vez.',
+      '📷 Escanea varios productos seguidos sin cerrar la cámara.',
+      '🧾 Si un producto está en dos sitios, el ticket pregunta a cuál va.',
+      '🔎 Al poner un código en un producto se rellenan más datos y puedes usar el nombre del catálogo.',
+      '🎉 Estas novedades salen una vez al estrenar versión.',
+    ],
+  },
+  {
+    version: '1.0',
     titulo: 'Versión 1.0 · 25 dic 2026',
     texto: 'Primera versión de ComprApp, hecha de nuevo a partir de Nevera.',
     puntos: [
@@ -21,14 +38,14 @@ export const NOVEDADES = [
 
 export const GUIA = [
   { titulo: '🏠 Inicio', texto: 'Desliza la cocina o toca un mueble para entrar. Arriba tienes el buscador y ⚙ Opciones; abajo, Lista, Gastos y Escanear.' },
-  { titulo: '📷 Escanear', texto: 'Gastar resta uno y Añadir suma. Lee códigos de barras y los QR de algunas etiquetas, que ya traen la caducidad. Si el código es nuevo, le pones nombre la primera vez y lo recordará.' },
+  { titulo: '📷 Escanear', texto: 'Gastar resta uno y Añadir suma. La cámara sigue abierta para que pases varios productos; al acabar, pulsa Listo. Lee códigos de barras y los QR de algunas etiquetas, que ya traen la caducidad. Si el código es nuevo, le pones nombre la primera vez y lo recordará.' },
   { titulo: '⋯ Menú de cada producto', texto: 'Desde ahí puedes abrir una unidad, moverla de sitio, añadirla a la lista o marcar que la has tirado. Toca el nombre para editarlo.' },
   { titulo: '📂 Abiertos', texto: 'Al abrir algo, aparece aparte con los días que le quedan. Cambia su nivel (Lleno, Mitad, Casi vacío) o márcalo como gastado.' },
   { titulo: '📅 Caducidad', texto: 'Rojo: 3 días o menos. Ámbar: esta semana. Un producto puede tener unidades con fechas distintas. En el congelador y en Hogar no se controla.' },
   { titulo: '🛒 Lista', texto: 'Escribe lo que necesites. Los esenciales (⭐) entran solos cuando queda poco. En «Quiero tener» indica cuántos te gusta tener y se apuntarán los que falten.' },
   { titulo: '🏪 En el súper', texto: 'Abre el Modo compra y ve tachando. Tachar no suma nada a casa: al pulsar Terminar eliges entre importar el ticket o guardarlo todo tal cual.' },
-  { titulo: '🧾 Tickets', texto: 'Haz la foto, compártela con Gemini o ChatGPT y pega su respuesta. La app recuerda cómo llama el ticket a cada producto. Lo nuevo espera en «Nuevos por ubicar».' },
-  { titulo: '📊 Gastos', texto: 'Cada compra puede llevar nombre y reparto: solo cuenta tu parte. También verás lo que se ha tirado y los precios que han cambiado.' },
+  { titulo: '🧾 Tickets', texto: 'Haz la foto, compártela con Gemini o ChatGPT y pega su respuesta. La app recuerda cómo llama el ticket a cada producto. En un pack, deja la cantidad y el precio del ticket y pon en «Trae» sus unidades: en casa entran sueltas. Lo nuevo espera en «Nuevos por ubicar».' },
+  { titulo: '📊 Gastos', texto: 'Cada compra puede llevar nombre y reparto: solo cuenta tu parte. Si algo está mal, abre la compra y pulsa «Corregir». También verás lo que se ha tirado y los precios que han cambiado.' },
   { titulo: '🍳 Recetas', texto: 'Marca lo que hay que gastar primero y comparte el texto con tu IA para que te proponga recetas.' },
   { titulo: '💾 Copias', texto: 'Tus datos viven solo en este dispositivo. Exporta una copia de vez en cuando y guárdala en otro sitio.' },
 ];

@@ -54,6 +54,7 @@ function leerProducto(p, deNevera) {
     aliases: lista(p.aliases).filter((a) => typeof a === 'string'),
     codes: lista(p.codes ?? (p.barcode ? [{ code: String(p.barcode), qty: 1 }] : []))
       .filter((c) => typeof c?.code === 'string'),
+    packs: Object.fromEntries(Object.entries(p.packs ?? {}).filter(([, trae]) => Number.isInteger(trae) && trae > 0)),
     // En Nevera la cantidad de la lista era siempre 1 si no la tocabas: aquí pasa a automática.
     listQty: deNevera && p.listQty === 1 ? 0 : p.listQty,
   });
@@ -75,7 +76,7 @@ export function leerCopia(datos) {
         ...c,
         lines: c.lines
           .filter((l) => l && typeof l.name === 'string')
-          .map((l) => ({ ...l, qty: Number(l.qty) || 1, price: precioValido(l.price) })),
+          .map(({ units, ...l }) => ({ ...l, qty: Number(l.qty) || 1, price: precioValido(l.price), ...(units > 1 && { units: Math.floor(units) }) })),
       })),
     categorias: lista(datos.categories).filter(
       (c) => esObjeto(c) && typeof c.name === 'string' && typeof c.location === 'string',

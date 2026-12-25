@@ -224,10 +224,10 @@ export const esElMismo = (a, b) =>
 
 /** Copia de un producto para tenerlo también en otro sitio, sin unidades. */
 export function gemelo(p, sitio) {
-  const { name, image, codes, price, min, ideal, essential, typicalDays, openDays, bulk, category, section, aliases } = p;
+  const { name, image, codes, price, min, ideal, essential, typicalDays, openDays, bulk, category, section, aliases, packs } = p;
   return producto({
     id: nuevoId(), location: sitio, quantity: 0,
-    name, image, codes, price, min, ideal, essential, typicalDays, openDays, bulk, category, section, aliases,
+    name, image, codes, price, min, ideal, essential, typicalDays, openDays, bulk, category, section, aliases, packs,
   });
 }
 
@@ -247,6 +247,7 @@ export function mover(origen, destino, n) {
     d.essential ||= origen.essential;
     d.codes = [...d.codes, ...origen.codes.filter((c) => !tieneCodigo(d, c.code))];
     d.aliases = [...new Set([...d.aliases, ...origen.aliases])];
+    d.packs = { ...origen.packs, ...d.packs };
     if (origen.onList) Object.assign(d, { onList: true, listQty: origen.listQty, ticked: origen.ticked });
   }
   return { origen: vacio ? null : o, destino: d };
@@ -259,7 +260,8 @@ export function moverAbierto(origen, unidad, destino) {
 }
 
 // ---------- Compras y gastos ----------
-// Una compra es { id, date, source, lines: [{ name, qty, price, productId }], name?, split?, mine? }
+// Una compra es { id, date, source, lines: [{ name, qty, price, units?, productId }], name?, split?, mine? }
+// En un pack, qty y price son los del ticket (1 pack a 6 €) y units, las unidades que trae.
 
 export const importeLinea = (l) => (l.price ?? 0) * l.qty;
 export const totalCompra = (c) => c.lines.reduce((t, l) => t + importeLinea(l), 0);
@@ -270,14 +272,47 @@ export function miParte(c) {
   return c.split > 1 ? totalCompra(c) / c.split : totalCompra(c);
 }
 
-/** Precios pagados por un producto, del más antiguo al más reciente. */
+/** Precio de cada unidad de un pack. Con 4 decimales, para que 9 × 0,6667 siga siendo 6 €. */
+export const precioUnidad = (precio, trae = 1) => (precio === undefined ? undefined : Math.round((precio / trae) * 10000) / 10000);
+
+/** ¿Se aleja tanto del precio anterior que parece un pack mal contado o una errata? */
+export const precioRaro = (antes, ahora) => antes > 0 && ahora > 0 && (ahora / antes >= 2.5 || ahora / antes <= 0.4);
+
+/** Apunta cuántas unidades trae el producto cuando el ticket lo llama así. */
+export const recordarPack = (p, clave, trae) => ({ ...p, packs: { ...p.packs, [clave]: trae } });
+
+/** Se corrige una línea de compra: el producto toma el precio nuevo si tenía el de esa línea. */
+export function corregirPrecio(p, antes, ahora, clave) {
+  const viejo = precioUnidad(antes.price, antes.units);
+  const nuevo = precioUnidad(ahora.price, ahora.units);
+  const q = (antes.units ?? 1) === (ahora.units ?? 1) ? { ...p } : recordarPack(p, clave, ahora.units ?? 1);
+  if (nuevo !== undefined && nuevo !== viejo && (p.price === undefined || Math.abs(p.price - viejo) < 0.005)) q.price = nuevo;
+  return q;
+}
+
+/**
+ * Un pack que entró contado como 1 pasa a contarse por unidades (1 pack de 9 -> 9).
+ * Las unidades abiertas ya eran sueltas: no se multiplican.
+ */
+export function desempaquetar(p, trae) {
+  return producto({
+    ...p,
+    quantity: cerradas(p) * trae + p.opened.length,
+    lots: p.lots.map((l) => ({ ...l, qty: l.qty * trae })),
+    price: precioUnidad(p.price, trae),
+    min: Math.max(1, p.min),
+    packs: Object.fromEntries([...Object.keys(p.packs ?? {}), ...p.aliases.map(comparable)].map((clave) => [clave, trae])),
+  });
+}
+
+/** Precios pagados por unidad de un producto, del más antiguo al más reciente. */
 export function historialPrecios(p, compras) {
   const nombres = new Set([p.name, ...p.aliases].map(comparable));
   return compras
     .flatMap((c) =>
       c.lines
         .filter((l) => l.price > 0 && (l.productId === p.id || nombres.has(comparable(l.name))))
-        .map((l) => ({ date: c.date, price: l.price })),
+        .map((l) => ({ date: c.date, price: precioUnidad(l.price, l.units) })),
     )
     .sort((a, b) => a.date.localeCompare(b.date));
 }

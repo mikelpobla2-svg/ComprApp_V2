@@ -10,22 +10,28 @@ const CABECERA = /^(cantidad|cant\.?|uds?\.?|unidades|producto|nombre)$/i;
 const NO_ES_PRODUCTO = /^(total|subtotal|iva|entregado|cambio|tarjeta|a pagar|descuento|bolsa)\b/i;
 const ES_CANTIDAD = /^\d+([.,]\d+)?\s*x?$/i;
 
-/** Entiende líneas "cantidad | nombre | precio" (también con ; o tabulador). */
+/**
+ * Entiende líneas "cantidad | nombre | precio | unidades que trae | nombre claro"
+ * (también con ; o tabulador). Las tres últimas columnas pueden faltar.
+ */
 export function leerRespuesta(texto) {
   const lineas = [];
   for (const cruda of texto.split(/\r?\n/)) {
     const linea = cruda.replace(/`/g, '').replace(/^\s*[-*•]\s+/, '').trim();
     if (!linea || /^[\s|:\-–—]+$/.test(linea)) continue;
-    const partes = linea.replace(/^\||\|$/g, '').split(/\s*[|;\t]\s*/).map((s) => s.trim()).filter(Boolean);
-    if (partes.length < 2 || CABECERA.test(partes[0])) continue;
+    const partes = linea.replace(/^\||\|$/g, '').split(/\s*[|;\t]\s*/).map((s) => s.trim());
+    if (partes.filter(Boolean).length < 2 || CABECERA.test(partes[0])) continue;
     let qty = 1;
-    let [name, precio] = partes;
+    let [name, precio, trae, claro] = partes;
     if (ES_CANTIDAD.test(partes[0])) {
       qty = Math.max(1, Math.round(aNumero(partes[0].replace(/x/i, '')) ?? 1));
-      [, name, precio] = partes;
+      [, name, precio, trae, claro] = partes;
     }
     if (!/[a-zñáéíóú]/i.test(name) || NO_ES_PRODUCTO.test(name)) continue;
-    lineas.push({ qty, name, price: aNumero(precio) });
+    const leida = { qty, name, price: aNumero(precio) };
+    if (/^\d{1,3}$/.test(trae ?? '') && Number(trae) > 0) leida.units = Number(trae);
+    if (/[a-zñáéíóú]{2}/i.test(claro ?? '')) leida.clean = claro;
+    lineas.push(leida);
   }
   return lineas;
 }

@@ -1,12 +1,12 @@
 // Botón Escanear: gastar o añadir con el código, o añadir sin él.
 
 import { h, boton } from '../util/dom.js';
-import { ventana, elegir, mensaje, hacer } from '../util/dialogo.js';
-import { parecidos } from '../util/texto.js';
+import { ventana, confirmar, elegir, mensaje, hacer } from '../util/dialogo.js';
+import { comparable, limpiarNombre, parecidos } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { articulos, guardarProducto } from '../datos/estado.js';
 import { gastarUnidades, sumarUnidades } from '../acciones.js';
-import { escanear } from '../servicios/escaner.js';
+import { escanearSeguido } from '../servicios/escaner.js';
 import { buscarEnCatalogo } from '../servicios/catalogo.js';
 import { traerFoto } from '../servicios/fotos.js';
 import { abrirFormulario } from './producto.js';
@@ -20,8 +20,8 @@ export function abrirEscanear() {
   const v = ventana({
     titulo: '¿Qué quieres hacer?', clase: 'hoja',
     cuerpo: h('div', { class: 'pila' },
-      opcion('gastar', '➖', 'Gastar', 'He usado uno: escanéalo y se descuenta', escanearGasto),
-      opcion('anadir', '➕', 'Añadir', 'He comprado uno: escanéalo y se suma', escanearCompra),
+      opcion('gastar', '➖', 'Gastar', 'Escanea lo que has usado, uno tras otro', () => escanearSeguido(gastarCodigo)),
+      opcion('anadir', '➕', 'Añadir', 'Escanea lo que has comprado, uno tras otro', () => escanearSeguido(anadirCodigo)),
       opcion('', '✍️', 'A mano', 'Sin código: fruta, carne del mostrador…', () => abrirFormulario(null)),
       opcion('', '📋', 'Varios de golpe', 'Especias, latas… a partir de una foto', abrirVarios)),
   });
@@ -47,45 +47,51 @@ async function enlazarPendiente(leido, ficha, ninguno) {
     ...[...antes, ...pendientes.filter((p) => !antes.includes(p))].slice(0, 12).map((p) => [p.id, p.name, `${p.quantity} ud.`]),
     ['no', ninguno],
   ], `${ficha ? `Has escaneado: ${ficha.name}. ` : ''}Estos entraron con una compra y no tienen código. Si eliges uno, la próxima vez lo reconoceré.`);
-  const p = pendientes.find((x) => x.id === id);
+  let p = pendientes.find((x) => x.id === id);
   if (!p) return id === 'no' ? null : 'cancelado';
+  // ¿Entró como «1 pack»? Si el código trae varias, se pueden contar sueltas.
+  const enPacks = Math.max(1, ...Object.values(p.packs ?? {}));
+  let trae = enPacks;
+  if (enPacks === 1 && ficha?.units > 1 && await confirmar(
+    `Según el catálogo, este código trae ${ficha.units} unidades y en casa constan ${p.quantity}. ¿Las cuento sueltas? Quedarán ${m.cerradas(p) * ficha.units + p.opened.length}.`,
+    { titulo: '¿Es un pack?', aceptar: 'Contar sueltas', cancelar: 'Dejarlo así' },
+  )) {
+    trae = ficha.units;
+    p = m.desempaquetar(p, trae);
+  }
+  // Si conserva el nombre abreviado del ticket, el del catálogo es mejor.
+  const abreviado = ficha && p.aliases.some((a) => comparable(limpiarNombre(a)) === comparable(p.name));
   return {
-    ...p, pending: false, codes: [{ code: leido.code, qty: ficha?.units ?? 1 }],
-    ...(ficha && { name: ficha.name, aliases: [...new Set([...p.aliases, p.name])], image: p.image ?? (ficha.image && ((await traerFoto(ficha.image)) ?? ficha.image)) }),
+    ...p, pending: false, codes: [{ code: leido.code, qty: trae }],
+    ...(abreviado && { name: ficha.name, aliases: [...new Set([...p.aliases, p.name])] }),
+    ...(ficha?.image && !p.image && { image: (await traerFoto(ficha.image)) ?? ficha.image }),
   };
 }
 
-async function escanearGasto() {
-  const leido = await escanear();
-  if (!leido) return;
-  const otro = [['📷 Otro', escanearGasto]];
+/** Gasta uno a partir de un código ya leído. */
+export async function gastarCodigo(leido) {
   const todos = conCodigo(leido.code);
   if (todos.length) {
     const conStock = todos.filter((p) => p.quantity > 0);
-    if (!conStock.length) return mensaje(`«${todos[0].name}» ya estaba a cero.`, { acciones: otro });
+    if (!conStock.length) return mensaje(`«${todos[0].name}» ya estaba a cero.`);
     const p = await elegirSitio('¿De dónde lo has gastado?', conStock);
-    return p && gastarUnidades(p, 1, { abiertasPrimero: true, extra: otro });
+    return p && gastarUnidades(p, 1, { abiertasPrimero: true });
   }
   mensaje('Buscando el código…');
   const p = await enlazarPendiente(leido, await buscarEnCatalogo(leido.code), 'Ninguno de estos');
   if (p === 'cancelado') return undefined;
-  if (p) return hacer([guardarProducto(m.gastar(p, 1, { abiertasPrimero: true }))], `−1 ${p.name}`, { acciones: otro });
-  return mensaje('No tengo ese código en casa.', { acciones: [['➕ Añadirlo', () => anadirCodigo(leido)], ...otro] });
+  if (p) return hacer([guardarProducto(m.gastar(p, 1, { abiertasPrimero: true }))], `−1 ${p.name}`);
+  return mensaje('No tengo ese código en casa.', { acciones: [['➕ Añadirlo', () => anadirCodigo(leido)]] });
 }
 
-async function escanearCompra() {
-  const leido = await escanear();
-  if (leido) await anadirCodigo(leido);
-}
-
-/** Añade a partir de un código ya leído. Se exporta para poder probarlo sin cámara. */
+/** Añade a partir de un código ya leído. */
 export async function anadirCodigo(leido) {
   const todos = conCodigo(leido.code);
   if (todos.length) {
     const p = await elegirSitio('¿Dónde lo guardas?', todos);
     if (!p) return;
     const n = p.codes.find((c) => c.code === leido.code).qty;
-    await sumarUnidades(p, n, { caducidad: leido.expiry, precio: leido.price, extra: [['📷 Otro', escanearCompra]] });
+    await sumarUnidades(p, n, { caducidad: leido.expiry, precio: m.precioUnidad(leido.price, n) });
     return;
   }
   mensaje('Producto nuevo: buscando su nombre…');
@@ -93,7 +99,7 @@ export async function anadirCodigo(leido) {
   const unido = await enlazarPendiente(leido, ficha, 'Es un producto nuevo');
   if (unido === 'cancelado') return;
   if (unido) {
-    await hacer([guardarProducto(unido)], `Código unido a «${unido.name}». La cantidad no cambia.`);
+    await hacer([guardarProducto(unido)], `Código unido a «${unido.name}» · ahora ${unido.quantity}`);
     return;
   }
   const foto = ficha?.image && ((await traerFoto(ficha.image)) ?? ficha.image);
@@ -102,6 +108,6 @@ export async function anadirCodigo(leido) {
     name: ficha?.name ?? '', image: foto || undefined,
     quantity: ficha?.units ?? 1,
     codes: [{ code: leido.code, qty: ficha?.units ?? 1 }],
-    price: leido.price, expiry: leido.expiry,
+    price: m.precioUnidad(leido.price, ficha?.units), expiry: leido.expiry,
   });
 }

@@ -8,6 +8,7 @@ import * as m from '../datos/modelo.js';
 import { articulos, bajas, compras, guardar, borrar } from '../datos/estado.js';
 import { refrescar } from '../navegacion.js';
 import { pedirReparto } from '../dialogos/reparto.js';
+import { corregirCompra } from '../dialogos/compra.js';
 import { vacio } from './piezas.js';
 
 const MESES_VISIBLES = 6;
@@ -164,10 +165,11 @@ function tarjetaCompra(c) {
       h('b', {}, euros(mia))),
     mia !== total && pista(`Total ${euros(total)} · tu parte ${euros(mia)}`),
     c.lines.map((l) => h('div', { class: 'linea' },
-      h('span', {}, `${l.qty} × ${l.name}`),
+      h('span', {}, `${l.qty} × ${l.name}${l.units > 1 ? ` (trae ${l.units})` : ''}`),
       h('span', {}, l.price === undefined ? 'sin precio' : euros(m.importeLinea(l))))),
     h('div', { class: 'herramientas llenas' },
-      boton('', () => cambiarReparto(c), '🏷️ Nombre y reparto'),
+      boton('', () => corregirCompra(c), '✏️ Corregir'),
+      boton('', () => cambiarReparto(c), '🏷️ Reparto'),
       boton('', () => eliminarCompra(c), '🗑️ Eliminar')));
 }
 

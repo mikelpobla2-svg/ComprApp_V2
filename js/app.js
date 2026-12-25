@@ -8,6 +8,7 @@ import { protegerDatos } from './datos/copia.js';
 import { alRefrescar, ir, pantallaActual, PESTANAS, volver } from './navegacion.js';
 import { abrirEscanear } from './dialogos/escanear.js';
 import { abrirFormulario } from './dialogos/producto.js';
+import { avisarNovedades } from './dialogos/novedades.js';
 import { pantallaInicio, pintarInicio } from './pantallas/inicio.js';
 import { almacen, caducan, dejarDeOrdenar } from './pantallas/almacen.js';
 import { compra, lista } from './pantallas/lista.js';
@@ -181,6 +182,7 @@ try {
   pintar();
   mantenerEncendida();
   protegerDatos();
+  avisarNovedades().catch(console.error);
 } catch (e) {
   console.error(e);
   raiz.replaceChildren(h('p', { class: 'vacio' }, 'No se han podido abrir los datos. Cierra otras ventanas de ComprApp y vuelve a entrar. Si navegas en modo privado, usa una ventana normal.'));
