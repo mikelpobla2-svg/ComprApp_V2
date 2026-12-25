@@ -76,7 +76,7 @@ export function leerCopia(datos) {
         ...c,
         lines: c.lines
           .filter((l) => l && typeof l.name === 'string')
-          .map(({ units, ...l }) => ({ ...l, qty: Number(l.qty) || 1, price: precioValido(l.price), ...(units > 1 && { units: Math.floor(units) }) })),
+          .map(({ units, ...l }) => ({ ...l, qty: Number(l.qty) || 1, price: l.discount && l.price < 0 ? -precioValido(-l.price) : precioValido(l.price), ...(units > 1 && { units: Math.floor(units) }) })),
       })),
     categorias: lista(datos.categories).filter(
       (c) => esObjeto(c) && typeof c.name === 'string' && typeof c.location === 'string',

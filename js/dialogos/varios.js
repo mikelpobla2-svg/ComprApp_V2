@@ -20,7 +20,7 @@ export function abrirVarios() {
       h('datalist', { id: 'cats-varios' }, [...new Set(categorias().map((c) => c.name))].map((c) => h('option', { value: c }))),
       pasoIA({
         instrucciones: PEDIR_LISTA, titulo: 'Productos de casa', archivo: 'productos.jpg', ejemplo: '2 | Pimentón dulce',
-        alLeer: (lineas) => { v.cerrar(); revisar(lineas.map((l) => ({ nombre: nombreBonito(l.name), n: l.qty })), sitio, categoria.value.trim()); },
+        alLeer: (lineas) => { v.cerrar(); revisar(lineas.filter((l) => !l.discount).map((l) => ({ nombre: nombreBonito(l.name), n: l.qty })), sitio, categoria.value.trim()); },
       })),
   });
 }

@@ -7,12 +7,17 @@ import { SITIOS, primeraCaducidad, totalLotes } from '../datos/modelo.js';
 import { PEDIR_RECETAS } from './instrucciones-ia.js';
 
 const CABECERA = /^(cantidad|cant\.?|uds?\.?|unidades|producto|nombre)$/i;
-const NO_ES_PRODUCTO = /^(total|subtotal|iva|entregado|cambio|tarjeta|a pagar|descuento|bolsa)\b/i;
+const NO_ES_PRODUCTO = /^(total|subtotal|iva|entregado|cambio|tarjeta|a pagar|ahorro|has ahorrado|bolsa)\b/i;
+const ES_DESCUENTO = /^(descuentos?|dto|dcto|cup[oó]n)(?![a-zñáéíóú])/i;
+
+/** '-1,50', '−1,50 €' o '1,50-' */
+const esNegativo = (s) => /^\s*[-−–]\s*[\d.,]|\d\s*€?\s*[-−–]\s*$/.test(s ?? '');
 const ES_CANTIDAD = /^\d+([.,]\d+)?\s*x?$/i;
 
 /**
  * Entiende líneas "cantidad | nombre | precio | unidades que trae | nombre claro"
  * (también con ; o tabulador). Las tres últimas columnas pueden faltar.
+ * Un descuento sale con discount y el precio en negativo.
  */
 export function leerRespuesta(texto) {
   const lineas = [];
@@ -28,6 +33,11 @@ export function leerRespuesta(texto) {
       [, name, precio, trae, claro] = partes;
     }
     if (!/[a-zñáéíóú]/i.test(name) || NO_ES_PRODUCTO.test(name)) continue;
+    if (esNegativo(precio) || ES_DESCUENTO.test(name)) {
+      const resta = aNumero(precio?.replace(/[-−–]/g, ''));
+      if (resta) lineas.push({ qty: 1, name, price: -Math.round(resta * qty * 100) / 100, discount: true });
+      continue;
+    }
     const leida = { qty, name, price: aNumero(precio) };
     if (/^\d{1,3}$/.test(trae ?? '') && Number(trae) > 0) leida.units = Number(trae);
     if (/[a-zñáéíóú]{2}/i.test(claro ?? '')) leida.clean = claro;

@@ -12,7 +12,7 @@ import { unidadesDeTicket } from '../servicios/codigos.js';
 import { PEDIR_TICKET } from '../servicios/instrucciones-ia.js';
 import { pasoIA } from './con-ia.js';
 import { camposReparto } from './reparto.js';
-import { camposLinea } from './linea.js';
+import { camposLinea, filaDescuento, lineaValida, nuevoDescuento } from './linea.js';
 
 export function abrirTicket() {
   const v = ventana({
@@ -26,6 +26,7 @@ export function abrirTicket() {
 
 /** Busca a qué producto corresponde una línea del ticket. */
 function proponer(linea) {
+  if (linea.discount) return { ...linea, destino: 'descuento' };
   const todos = articulos();
   const clave = comparable(linea.name);
   const enCasa = nombreBonito(limpiarNombre(linea.clean ?? linea.name));
@@ -51,7 +52,7 @@ const opcion = (p) => h('option', { value: p.id }, `${p.name} (${m.SITIOS[p.loca
 function revisar(lineas) {
   const filas = h('div', { class: 'pila' });
   const fecha = h('input', { type: 'date', value: hoy(), max: hoy() });
-  const activas = () => lineas.filter((l) => l.destino !== 'ignorar');
+  const activas = () => lineas.filter((l) => l.destino !== 'ignorar' && (!l.discount || lineaValida(l)));
   const total = () => activas().reduce((t, l) => t + (l.price ?? 0) * l.qty, 0);
   const reparto = camposReparto(total);
   const estado = pista();
@@ -65,6 +66,7 @@ function revisar(lineas) {
   }
 
   function fila(l) {
+    if (l.discount) return filaDescuento(l, { alCambiar: resumen, alQuitar: () => { lineas = lineas.filter((x) => x !== l); resumen(); } });
     const caja = h('div', { class: 'linea-ticket' });
     const pintar = () => {
       const destino = h('select', { 'aria-label': `Producto para ${l.name}`, onchange: (e) => { l.destino = e.target.value; pintar(); resumen(); } },
@@ -96,8 +98,9 @@ function revisar(lineas) {
   const v = ventana({
     titulo: 'Revisar ticket', clase: 'alta', cerrarFuera: false,
     cuerpo: h('div', { class: 'pila' },
-      pista('¿Un pack? Deja la cantidad y el precio como en el ticket y pon en «Trae» cuántas unidades lleva: en casa entran sueltas.'),
+      pista('¿Un pack, o varias piezas a peso (3 pimientos)? Deja la cantidad y el precio como en el ticket y pon en «Trae» cuántas unidades son: en casa entran sueltas y el precio no se multiplica.'),
       filas,
+      boton('', () => { const l = proponer(nuevoDescuento()); lineas.push(l); filas.append(fila(l)); resumen(); }, '💸 Añadir descuento'),
       h('label', {}, 'Fecha de la compra', fecha),
       h('details', {}, h('summary', {}, '🏷️ Nombre y reparto (opcional)'), reparto.el)),
     pie: [h('div', { class: 'v-estado' }, estado), boton('', () => v.cerrar(), 'Cancelar'), aceptar],
@@ -111,6 +114,10 @@ function revisar(lineas) {
     const creados = new Map(); // nombre -> id, por si un producto nuevo sale en dos líneas
     for (const l of activas()) {
       const nombre = l.name.trim();
+      if (l.discount) {
+        compra.push({ name: nombre, qty: 1, price: l.price, discount: true });
+        continue;
+      }
       const clave = comparable(nombre);
       const enCasa = l.enCasa.trim() || nombreBonito(nombre);
       const id = l.destino === 'nuevo' ? creados.get(comparable(enCasa)) : l.destino;

@@ -165,7 +165,7 @@ function tarjetaCompra(c) {
       h('b', {}, euros(mia))),
     mia !== total && pista(`Total ${euros(total)} · tu parte ${euros(mia)}`),
     c.lines.map((l) => h('div', { class: 'linea' },
-      h('span', {}, `${l.qty} × ${l.name}${l.units > 1 ? ` (trae ${l.units})` : ''}`),
+      h('span', {}, l.discount ? `💸 ${l.name}` : `${l.qty} × ${l.name}${l.units > 1 ? ` (trae ${l.units})` : ''}`),
       h('span', {}, l.price === undefined ? 'sin precio' : euros(m.importeLinea(l))))),
     h('div', { class: 'herramientas llenas' },
       boton('', () => corregirCompra(c), '✏️ Corregir'),

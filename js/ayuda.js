@@ -10,6 +10,7 @@ export const NOVEDADES = [
     texto: 'Packs bien contados y compras que se pueden corregir.',
     puntos: [
       '📦 Packs: en el ticket, «Trae» dice cuántas unidades lleva. Un pack de 9 a 6 € entra como 9 unidades sueltas y en Gastos sigue costando 6 €. La app lo recuerda.',
+      '💸 Descuentos: lo que el ticket resta también se resta en Gastos. Si falta alguno, usa «Añadir descuento».',
       '✨ Nombres limpios en casa: sin «pack», tamaños ni abreviaturas. El del ticket se guarda aparte.',
       '✏️ Gastos → una compra → «Corregir»: cambia precios, cantidades, la fecha o las líneas.',
       '⚠️ Aviso si un precio se aleja mucho del de la última vez.',
@@ -44,7 +45,7 @@ export const GUIA = [
   { titulo: '📅 Caducidad', texto: 'Rojo: 3 días o menos. Ámbar: esta semana. Un producto puede tener unidades con fechas distintas. En el congelador y en Hogar no se controla.' },
   { titulo: '🛒 Lista', texto: 'Escribe lo que necesites. Los esenciales (⭐) entran solos cuando queda poco. En «Quiero tener» indica cuántos te gusta tener y se apuntarán los que falten.' },
   { titulo: '🏪 En el súper', texto: 'Abre el Modo compra y ve tachando. Tachar no suma nada a casa: al pulsar Terminar eliges entre importar el ticket o guardarlo todo tal cual.' },
-  { titulo: '🧾 Tickets', texto: 'Haz la foto, compártela con Gemini o ChatGPT y pega su respuesta. La app recuerda cómo llama el ticket a cada producto. En un pack, deja la cantidad y el precio del ticket y pon en «Trae» sus unidades: en casa entran sueltas. Lo nuevo espera en «Nuevos por ubicar».' },
+  { titulo: '🧾 Tickets', texto: 'Haz la foto, compártela con Gemini o ChatGPT y pega su respuesta. La app recuerda cómo llama el ticket a cada producto. En un pack, deja la cantidad y el precio del ticket y pon en «Trae» sus unidades: en casa entran sueltas. Lo mismo con la fruta o verdura a peso: 1 línea de 1,85 € con «Trae» 3 son 3 pimientos. Lo nuevo espera en «Nuevos por ubicar».' },
   { titulo: '📊 Gastos', texto: 'Cada compra puede llevar nombre y reparto: solo cuenta tu parte. Si algo está mal, abre la compra y pulsa «Corregir». También verás lo que se ha tirado y los precios que han cambiado.' },
   { titulo: '🍳 Recetas', texto: 'Marca lo que hay que gastar primero y comparte el texto con tu IA para que te proponga recetas.' },
   { titulo: '💾 Copias', texto: 'Tus datos viven solo en este dispositivo. Exporta una copia de vez en cuando y guárdala en otro sitio.' },

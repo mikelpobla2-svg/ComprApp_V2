@@ -261,6 +261,7 @@ export function moverAbierto(origen, unidad, destino) {
 
 // ---------- Compras y gastos ----------
 // Una compra es { id, date, source, lines: [{ name, qty, price, units?, productId }], name?, split?, mine? }
+// Un descuento es una línea con discount: true y price negativo.
 // En un pack, qty y price son los del ticket (1 pack a 6 €) y units, las unidades que trae.
 
 export const importeLinea = (l) => (l.price ?? 0) * l.qty;

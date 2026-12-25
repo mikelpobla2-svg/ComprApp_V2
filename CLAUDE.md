@@ -20,6 +20,8 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - **Los campos de producto conservan los nombres de Nevera** (`quantity`, `lots`, `opened`…) para que sus copias se importen sin traducir.
 - **La IA va por copiar y pegar**: sin claves ni servidores. El formato del ticket es `cantidad | nombre | precio | unidades que trae | nombre claro`; las tres últimas columnas pueden faltar.
 - **Packs**: en la compra, `qty` y `price` son los del ticket y `units`, lo que trae cada uno (sin `units`, 1). En el producto, `quantity` y `price` son siempre por unidad. `packs` guarda, por nombre de ticket, cuántas trae: manda sobre lo que diga la IA.
+- **Descuentos**: línea propia de la compra con `discount: true` y `price` negativo. Restan del total, no del precio de ningún producto.
+- **Peso**: el usuario decidió dejarlo como está. Las piezas a peso se cuentan con «Trae» (1 × 1,85 €, trae 3).
 - **Corregir una compra no toca lo que hay en casa**, solo el gasto y, si el producto seguía con ese precio, su precio.
 - **Colores con `light-dark()`** en `css/base.css`. Necesita navegadores de mediados de 2024 en adelante.
 
@@ -56,7 +58,7 @@ Publicada en <https://mikelpobla2-svg.github.io/ComprApp_V2/>. El usuario hace `
 - Que una IA real respete el formato nuevo del ticket está **sin comprobar**.
 
 **Comprobado en la 1.0**
-- 35 pruebas (46 desde la 1.1) de lógica en `/pruebas/`.
+- 35 pruebas (48 desde la 1.1) de lógica en `/pruebas/`.
 - Todas las pantallas a 320 y 375 px, y varias también en oscuro.
 - Añadir, abrir, tirar, mover, apuntar, modo compra, ticket, varios, categorías, deshacer.
 - Copia de ida y vuelta idéntica. Importación desde una base de Nevera con datos inventados, sin modificarla.
@@ -71,5 +73,5 @@ Publicada en <https://mikelpobla2-svg.github.io/ComprApp_V2/>. El usuario hace `
 ## Ideas pendientes
 
 - Compartir la casa entre varias personas: el usuario quiere hacerlo hacia mediados de enero de 2027 con un mini PC propio como servidor. Hablar antes cómo se accede desde fuera de casa y las copias.
-- Descuentos del ticket y productos por peso: explicados al usuario, sin decidir. No hacerlos sin que lo pida.
+
 - Descartado por ahora: repetir la compra habitual y presupuesto mensual.

@@ -10,13 +10,15 @@ Reglas:
 - El precio es el de cada uno de los que cuentas en cantidad: si compro 2 y el total de la línea es 1,80, el precio es 0,90. En un pack, es el precio del pack entero. Usa coma o punto decimal, sin el símbolo €.
 - Unidades que trae: si es un pack de cosas que se gastan de una en una (latas, botellas, huevos, yogures, rollos), pon cuántas trae según el ticket. Si no es un pack o no se sabe, pon 1.
 - Nombre claro: cómo lo llamaría yo en casa, corto y sin abreviaturas, sin la palabra pack, sin unidades, tamaños ni marca.
-- Ignora descuentos, totales, IVA, bolsas y cualquier línea que no sea un producto.
+- Descuentos: si el ticket resta un descuento, oferta o cupón en una línea aparte, ponlo también en su propia línea, con cantidad 1 y el importe en negativo. Si el precio del producto ya sale rebajado, no lo repitas. No pongas resúmenes como «total ahorrado».
+- Ignora totales, IVA, bolsas y cualquier otra línea que no sea un producto.
 - No inventes datos ni códigos de barras.
 
 Ejemplo:
 2 | LECHE ENT 1L | 0,89 | 1 | Leche entera
 1 | CERV LAGER PK9 33CL | 6,00 | 9 | Cerveza
-1 | YOG NAT 4X | 1,45 | 4 | Yogur natural`;
+1 | YOG NAT 4X | 1,45 | 4 | Yogur natural
+1 | DTO 2A UNIDAD | -0,45`;
 
 export const PEDIR_LISTA = `Te paso la foto de productos de mi casa (por ejemplo especias, latas o botes). Devuélvelo SOLO como una lista, una línea por producto, con este formato exacto (sin cabecera, sin explicaciones, sin tabla de markdown):
 

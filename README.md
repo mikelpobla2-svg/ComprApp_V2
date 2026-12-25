@@ -9,7 +9,7 @@ App para el móvil que lleva la cuenta de lo que hay en casa, lo que caduca, lo 
 - **Lista de la compra**: se escribe «3 tomates» y listo. Los productos esenciales entran solos. Se ordena por pasillos.
 - **Modo compra**: letra grande, pantalla siempre encendida y total del carro.
 - **Escanear**: gastar o añadir varios productos seguidos con el código de barras o el QR de la etiqueta.
-- **Tickets y fotos**: con la ayuda de tu app de IA (ChatGPT, Claude, Gemini…): la foto se comparte con ella y se pega aquí la respuesta. Un pack entra en casa como unidades sueltas y en Gastos cuesta lo que el pack.
+- **Tickets y fotos**: con la ayuda de tu app de IA (ChatGPT, Claude, Gemini…): la foto se comparte con ella y se pega aquí la respuesta. Un pack entra en casa como unidades sueltas y en Gastos cuesta lo que el pack. Los descuentos del ticket se restan.
 - **Gastos**: por meses y días, reparto y corrección de compras, precios y lo que se ha tirado.
 - **Recetas**: prepara el texto para pedir recetas con lo que caduca antes.
 - **Copia de seguridad**: exportar, importar y traer los datos de la app Nevera.

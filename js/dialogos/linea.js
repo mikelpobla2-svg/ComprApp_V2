@@ -1,11 +1,30 @@
 // Los campos de una línea de compra: cuántos, a qué precio y cuántas unidades trae cada uno.
 // Los usan el ticket y la corrección de compras.
 
-import { h, pista } from '../util/dom.js';
+import { h, boton, pista } from '../util/dom.js';
 import { aNumero, enCampo, euros, plural } from '../util/texto.js';
 import { precioUnidad, precioRaro } from '../datos/modelo.js';
 
 const enteroDe = (texto) => Math.max(1, Math.floor(Number(texto) || 1));
+
+export const nuevoDescuento = () => ({ name: 'Descuento', qty: 1, price: undefined, discount: true });
+
+/** ¿Se puede guardar? Un descuento sin importe no resta nada. */
+export const lineaValida = (l) => l.name.trim() !== '' && (!l.discount || l.price < 0);
+
+/** Fila de un descuento: se escribe en positivo y se guarda en negativo. */
+export function filaDescuento(l, { alCambiar, alQuitar }) {
+  const el = h('div', { class: 'linea-ticket' },
+    h('div', { class: 'con-boton' },
+      h('input', { value: l.name, placeholder: 'Descuento', 'aria-label': 'Nombre del descuento', oninput: (e) => { l.name = e.target.value; alCambiar(); } }),
+      boton('quitar', () => { el.remove(); alQuitar(); }, '✕')),
+    h('label', {}, '💸 Se resta (€)', h('input', {
+      inputMode: 'decimal', placeholder: '0,00', value: l.price === undefined ? '' : enCampo(-l.price),
+      oninput: (e) => { const n = aNumero(e.target.value); l.price = n ? -n : undefined; alCambiar(); },
+    })));
+  el.querySelector('.quitar').setAttribute('aria-label', 'Quitar este descuento');
+  return el;
+}
 
 /**
  * l es la línea { qty, price, trae } y se cambia directamente.

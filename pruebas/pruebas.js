@@ -111,6 +111,16 @@ prueba('la IA añade unidades del pack y nombre claro', () => igual(
   leerRespuesta('1 | CERV LAGER PK9 33CL | 6,00 | 9 | Cerveza\n2 | PAN |  | 1 | Pan\n| 1 | SAL | 0,40 |'),
   [{ qty: 1, name: 'CERV LAGER PK9 33CL', price: 6, units: 9, clean: 'Cerveza' }, { qty: 2, name: 'PAN', units: 1, clean: 'Pan' }, { qty: 1, name: 'SAL', price: 0.4 }]));
 
+prueba('los descuentos del ticket restan', () => {
+  const lineas = leerRespuesta('2 | PAN | 1,00\n1 | DTO 2A UNIDAD | -0,45\n1 | OFERTA | −0,50 €\nDescuento | 0,25\nCUPON | 1,00-\nTotal descuentos | -2,20\nAHORRO | 2,20\n1 | PAN-RALLADO | 0,80');
+  igual(lineas.map((l) => [l.price, !!l.discount]), [[1, false], [-0.45, true], [-0.5, true], [-0.25, true], [-1, true], [0.8, false]]);
+  igual(Math.round(m.totalCompra({ lines: lineas }) * 100) / 100, 0.6);
+});
+prueba('la copia conserva descuentos y packs', () => {
+  const lines = [{ name: 'CERV', qty: 1, price: 6, units: 9 }, { name: 'DTO', qty: 1, price: -1.5, discount: true }];
+  igual(leerCopia({ app: 'comprapp', products: [], purchases: [{ id: 'c', date: '2026-12-25', lines }] }).compras[0].lines, lines);
+});
+
 prueba('unidades en nombres de ticket', () => igual(
   ['CERV LAGER PK9 33CL', 'PACK 9 CERVEZA', 'YOG NAT 4X', 'CERVEZA 33CLX6', 'HUEVOS L DOCENA', 'HUEVOS MEDIA DOCENA', 'LECHE ENT 1L', 'AGUA 6X1,5L', 'COCA COLA 2L', 'PAN'].map(unidadesDeTicket),
   [9, 9, 4, 6, 12, 6, undefined, 6, undefined, undefined]));
