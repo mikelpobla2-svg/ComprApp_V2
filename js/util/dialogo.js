@@ -1,0 +1,116 @@
+// Ventanas, preguntas y avisos con el estilo de la app.
+
+import { h, boton } from './dom.js';
+import { aplicar } from '../datos/estado.js';
+
+/**
+ * Abre una ventana. Devuelve { el, cerrar(valor), cerrado } donde "cerrado" es
+ * una promesa con el valor de cierre (undefined si se cierra sin elegir).
+ */
+export function ventana({ titulo, cuerpo, pie, clase = '', cerrarFuera = true }) {
+  let resolver;
+  const cerrado = new Promise((ok) => { resolver = ok; });
+  // Resuelve al momento: el evento 'close' del navegador puede llegar con retraso.
+  const cerrar = (valor) => { resolver(valor); el.close(); };
+  const el = h('dialog', {
+    class: clase, 'aria-label': titulo,
+    onclose: () => { el.remove(); resolver(); },
+    onclick: (e) => { if (cerrarFuera && e.target === el) cerrar(); },
+  },
+    h('div', { class: 'v-caja' },
+      h('div', { class: 'v-cabeza' }, h('h2', {}, titulo),
+        h('button', { type: 'button', class: 'v-cerrar', 'aria-label': 'Cerrar', onclick: () => cerrar() }, '✕')),
+      h('div', { class: 'v-cuerpo' }, cuerpo),
+      pie && h('div', { class: 'v-pie' }, pie)));
+  document.body.append(el);
+  el.showModal();
+  return { el, cerrar, cerrado };
+}
+
+/** Pregunta de sí o no. */
+export async function confirmar(texto, { titulo = '¿Seguro?', aceptar = 'Aceptar', cancelar = 'Cancelar', peligro = false } = {}) {
+  const v = ventana({
+    titulo,
+    clase: 'pequena',
+    cuerpo: h('p', { class: 'texto' }, texto),
+    pie: [
+      boton('', () => v.cerrar(false), cancelar),
+      boton(peligro ? 'peligro' : 'primario', () => v.cerrar(true), aceptar),
+    ],
+  });
+  return (await v.cerrado) === true;
+}
+
+export async function avisar(texto, titulo = 'Aviso') {
+  const v = ventana({
+    titulo, clase: 'pequena',
+    cuerpo: h('p', { class: 'texto' }, texto),
+    pie: boton('primario', () => v.cerrar(), 'Entendido'),
+  });
+  await v.cerrado;
+}
+
+/** Pide un texto. Devuelve null si se cancela. */
+export async function preguntar(titulo, { valor = '', ayuda, modo = 'text', tipo = 'text', aceptar = 'Guardar' } = {}) {
+  const entrada = h('input', { type: tipo, value: valor, inputMode: modo, 'aria-label': titulo, autocomplete: 'off' });
+  const v = ventana({
+    titulo, clase: 'pequena',
+    cuerpo: h('form', { class: 'pila', onsubmit: (e) => { e.preventDefault(); v.cerrar(entrada.value.trim()); } },
+      entrada, ayuda && h('p', { class: 'pista' }, ayuda), h('button', { hidden: true })),
+    pie: [
+      boton('', () => v.cerrar(), 'Cancelar'),
+      boton('primario', () => v.cerrar(entrada.value.trim()), aceptar),
+    ],
+  });
+  entrada.focus();
+  return (await v.cerrado) ?? null;
+}
+
+/** Elegir una opción de una lista: [[valor, texto, detalle?], ...]. Devuelve null si se cancela. */
+export async function elegir(titulo, opciones, texto) {
+  const v = ventana({
+    titulo, clase: 'pequena',
+    cuerpo: h('div', { class: 'pila' },
+      texto && h('p', { class: 'pista' }, texto),
+      opciones.map(([valor, nombre, detalle]) =>
+        boton('fila-elegir', () => v.cerrar(valor), h('span', {}, nombre), detalle && h('small', {}, detalle)))),
+  });
+  return (await v.cerrado) ?? null;
+}
+
+// ---------- Avisos cortos abajo ----------
+
+let reloj;
+
+export function ocultarMensaje() {
+  clearTimeout(reloj);
+  document.querySelector('#mensaje').hidden = true;
+}
+
+/** Mensaje breve. deshacer: cambios que devolvió aplicar(). acciones: [[texto, función], ...]. */
+export function mensaje(texto, { deshacer, acciones = [] } = {}) {
+  const caja = document.querySelector('#mensaje');
+  const opcion = (nombre, fn) => boton('', async () => { ocultarMensaje(); await fn(); }, nombre);
+  caja.replaceChildren(
+    h('span', {}, texto),
+    ...acciones.map((a) => opcion(...a)),
+    ...(deshacer?.length ? [opcion('Deshacer', () => aplicar(deshacer))] : []),
+  );
+  caja.hidden = false;
+  clearTimeout(reloj);
+  reloj = setTimeout(ocultarMensaje, deshacer || acciones.length ? 7000 : 3500);
+}
+
+/** Aplica cambios y muestra el mensaje con su "Deshacer". */
+export async function hacer(cambios, texto, opciones = {}) {
+  try {
+    const deshacer = await aplicar(cambios);
+    if (texto) mensaje(texto, { ...opciones, deshacer });
+    else ocultarMensaje(); // un "Deshacer" anterior ya no sería fiable
+    return deshacer;
+  } catch (e) {
+    console.error(e);
+    await avisar('No se ha podido guardar el cambio. Puede que el móvil no tenga espacio libre.', 'No guardado');
+    return null;
+  }
+}
