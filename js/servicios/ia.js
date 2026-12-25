@@ -1,0 +1,80 @@
+// Ida y vuelta con la IA. La app no se conecta a ninguna: prepara el texto,
+// tú lo compartes con la que quieras y aquí se entiende su respuesta.
+
+import { aNumero, porNombre } from '../util/texto.js';
+import { corta, diasHasta } from '../util/fechas.js';
+import { SITIOS, primeraCaducidad, totalLotes } from '../datos/modelo.js';
+import { PEDIR_RECETAS } from './instrucciones-ia.js';
+
+const CABECERA = /^(cantidad|cant\.?|uds?\.?|unidades|producto|nombre)$/i;
+const NO_ES_PRODUCTO = /^(total|subtotal|iva|entregado|cambio|tarjeta|a pagar|descuento|bolsa)\b/i;
+const ES_CANTIDAD = /^\d+([.,]\d+)?\s*x?$/i;
+
+/** Entiende líneas "cantidad | nombre | precio" (también con ; o tabulador). */
+export function leerRespuesta(texto) {
+  const lineas = [];
+  for (const cruda of texto.split(/\r?\n/)) {
+    const linea = cruda.replace(/`/g, '').replace(/^\s*[-*•]\s+/, '').trim();
+    if (!linea || /^[\s|:\-–—]+$/.test(linea)) continue;
+    const partes = linea.replace(/^\||\|$/g, '').split(/\s*[|;\t]\s*/).map((s) => s.trim()).filter(Boolean);
+    if (partes.length < 2 || CABECERA.test(partes[0])) continue;
+    let qty = 1;
+    let [name, precio] = partes;
+    if (ES_CANTIDAD.test(partes[0])) {
+      qty = Math.max(1, Math.round(aNumero(partes[0].replace(/x/i, '')) ?? 1));
+      [, name, precio] = partes;
+    }
+    if (!/[a-zñáéíóú]/i.test(name) || NO_ES_PRODUCTO.test(name)) continue;
+    lineas.push({ qty, name, price: aNumero(precio) });
+  }
+  return lineas;
+}
+
+// ---------- Recetas ----------
+
+export const comida = (productos) =>
+  productos.filter((p) => !p.freeText && !p.unplaced && p.quantity > 0 && p.location !== 'hogar');
+
+export const diasDe = (p) => {
+  const primera = primeraCaducidad(p);
+  return primera ? diasHasta(primera.expiry) : null;
+};
+
+export const porUrgencia = (a, b) => (diasDe(a) ?? Infinity) - (diasDe(b) ?? Infinity) || porNombre(a, b);
+
+function cuando(fecha) {
+  const d = diasHasta(fecha);
+  if (d < 0) return `CADUCADO el ${corta(fecha)}`;
+  if (d === 0) return `caduca HOY (${corta(fecha)})`;
+  if (d === 1) return `caduca mañana (${corta(fecha)})`;
+  return `caduca el ${corta(fecha)} (en ${d} días)`;
+}
+
+function describir(p) {
+  const partes = [
+    ...p.opened.map((a) => ({ fecha: a.expiry, texto: `1 ud. ABIERTA, ${cuando(a.expiry)}` })),
+    ...p.lots.map((l) => ({ fecha: l.expiry, texto: `${l.qty} ud. ${cuando(l.expiry)}${l.approx ? ' (fecha aprox.)' : ''}` })),
+  ].sort((a, b) => a.fecha.localeCompare(b.fecha)).map((x) => x.texto);
+  const sinFecha = p.quantity - p.opened.length - totalLotes(p.lots);
+  if (sinFecha > 0 && partes.length) partes.push(`${sinFecha} ud. sin fecha`);
+  return `- ${p.name} — ${p.quantity} ud. en ${SITIOS[p.location].nombre}${partes.length ? `: ${partes.join('; ')}` : ''}`;
+}
+
+/** Texto para pedir recetas. prioritarios: Set con los id que hay que gastar antes. */
+export function textoRecetas(productos, prioritarios) {
+  const todos = comida(productos).sort(porUrgencia);
+  if (!todos.length) return '';
+  const primero = todos.filter((p) => prioritarios.has(p.id));
+  const resto = todos.filter((p) => !prioritarios.has(p.id));
+  const bloque = (titulo, lista) => (lista.length ? [[titulo, ...lista.map(describir)].join('\n')] : []);
+  const fecha = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return [
+    PEDIR_RECETAS,
+    `Hoy es ${fecha}.`,
+    ...(primero.length
+      ? bloque('🔴 PRIORIDAD (gastar primero, de más a menos urgente):', primero)
+      : ['🔴 PRIORIDAD: nada marcado (propón recetas con lo que tengo).']),
+    ...bloque('🟢 EL RESTO DE LO QUE TENGO (para completar las recetas):', resto.filter((p) => p.location !== 'congelador')),
+    ...bloque('❄️ CONGELADOR (sin fecha):', resto.filter((p) => p.location === 'congelador')),
+  ].join('\n\n');
+}
