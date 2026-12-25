@@ -1,0 +1,291 @@
+// Formulario para añadir o editar un producto.
+
+import { h, boton, campoNumero, selector, pista } from '../util/dom.js';
+import { ventana, avisar, confirmar, elegir, hacer } from '../util/dialogo.js';
+import { corta, sumarDias, textoQuedan } from '../util/fechas.js';
+import { aNumero, comparable, enCampo, euros, parecidos, simple } from '../util/texto.js';
+import * as m from '../datos/modelo.js';
+import { emojiDe, pasilloDe, PASILLOS, ORDEN_PASILLOS } from '../datos/clasificar.js';
+import { articulos, categorias, compras, guardarProducto } from '../datos/estado.js';
+import { sumarUnidades, eliminar } from '../acciones.js';
+import { pantallaActual } from '../navegacion.js';
+import { elegirFoto, fotoDeProducto, traerFoto } from '../servicios/fotos.js';
+import { escanear } from '../servicios/escaner.js';
+import { leerCodigo } from '../servicios/codigos.js';
+import { buscarEnCatalogo } from '../servicios/catalogo.js';
+
+/** Categorías de un sitio, de más a menos usada. */
+function categoriasUsadas(sitio) {
+  const usos = new Map();
+  for (const c of categorias()) if (c.location === sitio) usos.set(m.claveCategoria(c.name), { nombre: c.name, n: 0 });
+  for (const p of articulos()) {
+    const c = p.location === sitio && usos.get(m.claveCategoria(p.category));
+    if (c) c.n++;
+  }
+  return [...usos.values()].sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, 'es')).map((c) => c.nombre);
+}
+
+/** Buscar una categoría o crear una nueva. Devuelve null si se cancela y '' para ninguna. */
+async function elegirCategoria(sitio) {
+  const todas = [...new Map([...categoriasUsadas(sitio), ...m.ORDEN_SITIOS.flatMap(categoriasUsadas)].map((c) => [m.claveCategoria(c), c])).values()];
+  const lista = h('div', { class: 'pila lista-larga' });
+  const entrada = h('input', { placeholder: 'Buscar o escribir una nueva…', 'aria-label': 'Categoría', autocomplete: 'off', oninput: () => pintar() });
+  const v = ventana({ titulo: 'Categoría', clase: 'pequena', cuerpo: h('div', { class: 'pila' }, entrada, lista), pie: boton('', () => v.cerrar(''), 'Sin categoría') });
+  function pintar() {
+    const buscado = simple(entrada.value);
+    const visibles = todas.filter((c) => simple(c).includes(buscado));
+    lista.replaceChildren(
+      ...(buscado && !todas.some((c) => simple(c) === buscado) ? [boton('fila-elegir', () => v.cerrar(entrada.value.trim()), `＋ Crear «${entrada.value.trim()}»`)] : []),
+      ...visibles.map((c) => boton('fila-elegir', () => v.cerrar(c), c)));
+    if (!lista.children.length) lista.append(pista('Aún no hay categorías. Escribe un nombre para crear la primera.'));
+  }
+  pintar();
+  return (await v.cerrado) ?? null;
+}
+
+/** Lista de etiquetas con ✕ (códigos, nombres de ticket). */
+function quitables(lista, texto, alQuitar) {
+  return lista.map((x) => h('div', { class: 'quitable' }, h('span', {}, texto(x)),
+    h('button', { type: 'button', 'aria-label': `Quitar ${texto(x)}`, onclick: () => alQuitar(x) }, '✕')));
+}
+
+/**
+ * Abre el formulario. Con un producto, lo edita; con null, crea uno nuevo.
+ * borrador: datos ya conocidos del nuevo (sitio, código, nombre, foto...).
+ */
+export function abrirFormulario(original, borrador = {}) {
+  const pantalla = pantallaActual();
+  const p = original ?? m.producto({
+    id: m.nuevoId(), name: '', quantity: 1, min: 0,
+    location: m.SITIOS[pantalla] ? pantalla : 'nevera',
+    ...borrador,
+  });
+  // Lo que se puede tocar antes de guardar.
+  let sitio = p.location;
+  let categoria = p.category ?? '';
+  let foto = p.image;
+  let lotes = p.lots.map((l) => ({ ...l }));
+  let abiertos = [...p.opened];
+  let codigos = [...p.codes];
+  let alias = [...p.aliases];
+  let minTocado = !!original || borrador.min !== undefined;
+
+  // ---------- Nombre y foto ----------
+  const nombre = h('input', { class: 'grande', value: p.name, placeholder: 'Nombre', 'aria-label': 'Nombre del producto', autocomplete: 'off', required: true, list: 'nombres', oninput: () => pintarNombre() });
+  const similares = pista();
+  const avatar = h('button', { type: 'button', class: 'avatar', 'aria-label': 'Cambiar la foto', onclick: cambiarFoto });
+  function pintarNombre() {
+    avatar.replaceChildren(foto ? h('img', { src: foto, alt: '' }) : h('span', {}, emojiDe(nombre.value) ?? '🛒'), h('i', {}, '📷'));
+    const lista = original ? [] : parecidos(nombre.value, articulos(), p.id).slice(0, 3);
+    similares.hidden = !lista.length;
+    similares.textContent = `Ya tienes algo parecido: ${lista.map((x) => `${x.name} (${m.SITIOS[x.location].nombre.toLowerCase()})`).join(', ')}`;
+    pasilloAuto.textContent = `Automático (${PASILLOS[pasilloDe({ name: nombre.value, location: sitio })].nombre})`;
+  }
+  async function cambiarFoto() {
+    const que = await elegir('Foto', [['camara', '📸 Hacer una foto'], ['galeria', '🖼️ Elegir de la galería'], ...(foto ? [['quitar', '✕ Quitar la foto']] : [])]);
+    if (que === 'quitar') foto = undefined;
+    else if (que) {
+      const archivo = await elegirFoto({ camara: que === 'camara' });
+      if (!archivo) return;
+      try { foto = await fotoDeProducto(archivo); } catch { await avisar('No se ha podido leer esa foto.'); }
+    }
+    pintarNombre();
+  }
+
+  // ---------- Sitio y categoría ----------
+  const sitios = selector(m.ORDEN_SITIOS.map((s) => [s, h('span', { 'aria-hidden': 'true' }, m.SITIOS[s].icono), m.SITIOS[s].nombre]), sitio, (s) => { sitio = s; pintarSitio(); }, 'sitios');
+  const avisoSitio = pista('Aquí no se controla la caducidad: al guardar se quitan las fechas.');
+  const chips = h('div', { class: 'chips' });
+  function pintarCategorias() {
+    const usadas = categoriasUsadas(sitio);
+    const tres = usadas.slice(0, 3);
+    if (categoria && !tres.some((c) => m.claveCategoria(c) === m.claveCategoria(categoria))) tres.splice(0, tres.length, categoria, ...usadas.filter((c) => m.claveCategoria(c) !== m.claveCategoria(categoria)).slice(0, 2));
+    chips.replaceChildren(
+      ...tres.map((c) => {
+        const si = m.claveCategoria(c) === m.claveCategoria(categoria);
+        return h('button', { type: 'button', 'aria-pressed': String(si), onclick: () => { categoria = si ? '' : c; pintarCategorias(); } }, c);
+      }),
+      boton('mas', async () => {
+        const nueva = await elegirCategoria(sitio);
+        if (nueva !== null) { categoria = nueva; pintarCategorias(); }
+      }, usadas.length > 3 ? 'Más…' : '＋ Nueva'));
+  }
+
+  // ---------- Cantidades ----------
+  const cantidad = campoNumero({
+    valor: p.quantity, nombre: 'Cantidad',
+    alCambiar: (n = 0) => { if (!minTocado) minimo.poner(n > 1 ? 1 : 0); pintarLotes(); },
+  });
+  const minimo = campoNumero({ valor: p.min, nombre: 'Avisar cuando quede', alCambiar: () => { minTocado = true; } });
+  const ideal = campoNumero({ valor: p.ideal, min: 1, nombre: 'Quiero tener', vacio: '–' });
+  const esencial = h('input', { type: 'checkbox', class: 'interruptor', checked: p.essential });
+  const granel = h('input', { type: 'checkbox', class: 'interruptor', checked: !!p.bulk });
+
+  // ---------- Caducidad ----------
+  const fechaNueva = h('input', { type: 'date', value: borrador.expiry ?? '' });
+  const diasTipicos = h('input', { type: 'number', min: '1', inputMode: 'numeric', value: p.typicalDays ?? '', placeholder: '–' });
+  const diasAbierto = h('input', { type: 'number', min: '1', inputMode: 'numeric', value: p.openDays ?? '', placeholder: '–' });
+  const zonaLotes = h('div', { class: 'pila' });
+  const sinFecha = () => Math.max(0, (cantidad.leer() ?? 0) - abiertos.length - m.totalLotes(lotes));
+  const textoFecha = h('span');
+  function pintarLotes() {
+    lotes = lotes.filter((l) => l.qty > 0);
+    const n = sinFecha();
+    zonaLotes.replaceChildren(
+      ...[...abiertos].map((a) => h('div', { class: 'quitable' }, h('span', {}, `📂 Abierto el ${corta(a.openedAt)} · ${textoQuedan(a.expiry)}`),
+        h('button', { type: 'button', 'aria-label': 'Quitar la marca de abierto', onclick: () => { abiertos = abiertos.filter((x) => x !== a); pintarLotes(); } }, '✕'))),
+      ...lotes.map((l) => h('div', { class: 'lote' },
+        h('div', { class: 'contador' },
+          boton('', () => { l.qty--; pintarLotes(); }, '−'), h('span', {}, String(l.qty)),
+          boton('', () => { if (sinFecha() > 0) l.qty++; pintarLotes(); }, '+')),
+        h('span', {}, l.approx ? 'aprox.' : 'el'),
+        h('input', { type: 'date', value: l.expiry, 'aria-label': 'Fecha de caducidad', onchange: (e) => { if (e.target.value) { l.expiry = e.target.value; l.approx = false; } pintarLotes(); } }))),
+      n > 1 && (lotes.length > 0 || fechaNueva.value) ? boton('enlace', () => {
+        lotes = m.sumarLote(lotes, { qty: 1, expiry: fechaNueva.value || sumarDias(7) });
+        pintarLotes();
+      }, '＋ Otra fecha para una parte') : '');
+    textoFecha.textContent = lotes.length || original ? `Caducidad de las ${n} sin fecha` : 'Caducidad';
+    fechaNueva.closest('label')?.toggleAttribute('hidden', n === 0);
+  }
+  fechaNueva.addEventListener('change', pintarLotes);
+
+  function pintarSitio() {
+    const sin = m.sinCaducidad(sitio);
+    zonaCaducidad.hidden = sin;
+    avisoSitio.hidden = !sin || !(lotes.length || abiertos.length);
+    pintarCategorias();
+    pintarNombre();
+  }
+
+  // ---------- Precio ----------
+  const precio = h('input', { inputMode: 'decimal', placeholder: '0,00', value: enCampo(p.price) });
+  const historial = original ? m.historialPrecios(p, compras()).slice(-5) : [];
+
+  // ---------- Códigos ----------
+  const zonaCodigos = h('div', { class: 'pila' });
+  const codigo = h('input', { inputMode: 'numeric', placeholder: 'Código de barras', 'aria-label': 'Código de barras', autocomplete: 'off' });
+  function pintarCodigos() {
+    zonaCodigos.replaceChildren(
+      ...codigos.map((c) => h('div', { class: 'quitable' }, h('span', {}, `Código ${c.code}`),
+        h('label', { class: 'mini-campo' }, 'trae', h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(c.qty), 'aria-label': 'Unidades que trae este código', onchange: (e) => { const qty = Math.max(1, Math.floor(Number(e.target.value) || 1)); codigos = codigos.map((x) => (x === c ? { ...c, qty } : x)); pintarCodigos(); } }), 'ud.'),
+        h('button', { type: 'button', 'aria-label': `Quitar código ${c.code}`, onclick: () => { codigos = codigos.filter((x) => x !== c); pintarCodigos(); } }, '✕'))),
+      ...quitables(alias, (a) => `En el ticket: ${a}`, (a) => { alias = alias.filter((x) => x !== a); pintarCodigos(); }));
+  }
+  async function ponerCodigo(leido) {
+    codigo.value = '';
+    if (!leido || codigos.some((c) => c.code === leido.code)) return;
+    const otro = articulos().find((x) => x.id !== p.id && m.tieneCodigo(x, leido.code) && comparable(x.name) !== comparable(nombre.value));
+    if (otro && !(await confirmar(`Ese código ya es de «${otro.name}». ¿Lo pongo también aquí?`, { titulo: 'Código repetido', aceptar: 'Ponerlo' }))) return;
+    codigos = [...codigos, { code: leido.code, qty: 1 }];
+    if (leido.expiry && !fechaNueva.value) fechaNueva.value = leido.expiry;
+    if (leido.price !== undefined && !precio.value) precio.value = enCampo(leido.price);
+    pintarCodigos();
+    pintarLotes();
+    const ficha = await buscarEnCatalogo(leido.code);
+    if (!ficha || !v.el.open) return;
+    if (ficha.units) codigos = codigos.map((c) => (c.code === leido.code ? { ...c, qty: ficha.units } : c));
+    if (!nombre.value.trim()) nombre.value = ficha.name;
+    if (!foto && ficha.image) foto = (await traerFoto(ficha.image)) ?? ficha.image;
+    pintarCodigos();
+    pintarNombre();
+  }
+
+  // ---------- Pasillo ----------
+  const pasilloAuto = h('option', { value: '' }, 'Automático');
+  const pasillo = h('select', {}, pasilloAuto, ORDEN_PASILLOS.map((id) => h('option', { value: id }, `${PASILLOS[id].icono} ${PASILLOS[id].nombre}`)));
+  pasillo.value = p.section ?? '';
+
+  // ---------- Montaje ----------
+  const zonaCaducidad = h('div', { class: 'pila' }, zonaLotes, h('label', {}, textoFecha, fechaNueva));
+  const formulario = h('form', { class: 'pila', id: 'form-producto', onsubmit: (e) => { e.preventDefault(); guardar(); } },
+    h('div', { class: 'identidad' }, avatar, nombre),
+    h('datalist', { id: 'nombres' }, [...new Set(articulos().map((x) => x.name))].map((x) => h('option', { value: x }))),
+    similares,
+    h('div', { class: 'campo' }, h('span', {}, 'Dónde lo guardas'), sitios, avisoSitio),
+    h('div', { class: 'campo' }, h('span', {}, 'Categoría (opcional)'), chips),
+    h('div', { class: 'campo' }, h('span', {}, 'Cantidad'), cantidad.el),
+    zonaCaducidad,
+    h('label', {}, 'Precio por unidad (€)', precio),
+    historial.length > 1 && pista(`Últimos precios: ${historial.map((x) => `${euros(x.price)} (${corta(x.date)})`).join(' → ')}`),
+    h('label', { class: 'linea-interruptor' }, h('span', {}, '⭐ Esencial', h('small', {}, 'Entra solo en la lista cuando queda poco')), esencial),
+    h('div', { class: 'dos' },
+      h('div', { class: 'campo' }, h('span', {}, 'Avisar cuando quede'), minimo.el),
+      h('div', { class: 'campo' }, h('span', {}, 'Quiero tener'), ideal.el)),
+    pista('«Quiero tener» sirve para apuntar en la lista justo lo que falta.'),
+    h('details', { class: 'mas-opciones', open: codigos.length > 0 && !original }, h('summary', {}, 'Más opciones'),
+      h('div', { class: 'pila' },
+        zonaCodigos,
+        h('div', { class: 'con-boton' }, codigo,
+          boton('primario', async () => {
+            if (codigo.value.trim()) return ponerCodigo(leerCodigo(codigo.value));
+            return ponerCodigo(await escanear());
+          }, '📷 Código')),
+        h('div', { class: 'dos' },
+          h('label', {}, 'Días que suele durar', diasTipicos),
+          h('label', {}, 'Días una vez abierto', diasAbierto)),
+        pista('Con «suele durar», las unidades sin fecha reciben una aproximada.'),
+        h('label', { class: 'linea-interruptor' }, h('span', {}, '🍚 A granel', h('small', {}, 'Arroz, pasta… Hay, queda la mitad o se acaba')), granel),
+        h('label', {}, 'Pasillo del súper', pasillo),
+        original && boton('peligro', async () => { if (await eliminar(original)) v.cerrar(); }, 'Eliminar producto'))));
+
+  const v = ventana({
+    titulo: original ? 'Editar producto' : 'Añadir producto',
+    clase: 'alta', cerrarFuera: false,
+    cuerpo: formulario,
+    pie: [
+      boton('', () => v.cerrar(), 'Cancelar'),
+      h('button', { type: 'submit', class: 'primario', form: 'form-producto' }, 'Guardar'),
+    ],
+  });
+  pintarSitio();
+  pintarLotes();
+  pintarCodigos();
+  if (!original && !nombre.value) nombre.focus();
+
+  async function guardar() {
+    const texto = nombre.value.trim();
+    if (!texto) return nombre.focus();
+    if (codigo.value.trim()) {
+      const leido = leerCodigo(codigo.value);
+      if (!codigos.some((c) => c.code === leido.code)) codigos = [...codigos, { code: leido.code, qty: 1 }];
+    }
+    const total = cantidad.leer() ?? 0;
+    const entran = total - (original?.quantity ?? 0);
+
+    if (!original) {
+      const repetido = articulos().find((x) => x.location === sitio && !x.unplaced &&
+        (comparable(x.name) === comparable(texto) || codigos.some((c) => m.tieneCodigo(x, c.code))));
+      if (repetido) {
+        const que = await elegir(`Ya tienes «${repetido.name}» aquí`, [
+          ['sumar', `➕ Sumar ${total} a lo que tengo`, `Ahora hay ${repetido.quantity}`],
+          ['aparte', 'Crear otro producto aparte'],
+        ]);
+        if (!que) return undefined;
+        if (que === 'sumar') {
+          v.cerrar();
+          return total > 0 && sumarUnidades(repetido, total, { caducidad: fechaNueva.value || undefined, precio: aNumero(precio.value) });
+        }
+      }
+    }
+
+    // Las unidades sin fecha toman la indicada o, si son nuevas, una aproximada.
+    const tipicos = Math.floor(Number(diasTipicos.value)) || undefined;
+    const libres = sinFecha();
+    if (libres > 0 && fechaNueva.value) lotes = m.sumarLote(lotes, { qty: libres, expiry: fechaNueva.value });
+    else if (libres > 0 && entran > 0 && tipicos) lotes = m.sumarLote(lotes, { qty: Math.min(libres, entran), expiry: sumarDias(tipicos), approx: true });
+
+    const nuevo = m.producto({
+      ...p,
+      name: texto, location: sitio, category: categoria || undefined, image: foto,
+      quantity: total, min: minimo.leer() ?? 0, ideal: ideal.leer(),
+      essential: esencial.checked, bulk: granel.checked, price: aNumero(precio.value),
+      typicalDays: tipicos, openDays: Math.floor(Number(diasAbierto.value)) || undefined,
+      section: pasillo.value || undefined,
+      lots: lotes, opened: abiertos, codes: codigos, aliases: alias,
+      skipList: entran > 0 ? false : p.skipList,
+      pending: false, unplaced: false, ephemeral: false, expiry: undefined,
+    });
+    v.cerrar();
+    return hacer([guardarProducto(nuevo)], original ? `«${texto}» guardado` : `«${texto}» añadido a ${m.SITIOS[sitio].nombre}`);
+  }
+}
