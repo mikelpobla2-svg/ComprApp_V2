@@ -121,6 +121,13 @@ prueba('la copia conserva descuentos y packs', () => {
   igual(leerCopia({ app: 'comprapp', products: [], purchases: [{ id: 'c', date: '2026-12-25', lines }] }).compras[0].lines, lines);
 });
 
+prueba('lo que cambia cada vez no se recuerda al corregir ni se pierde al mover', () => {
+  const manzana = p({ quantity: 3, price: 0.5, varies: true });
+  const r = m.corregirPrecio(manzana, { price: 1.5, units: 3 }, { price: 1.5, units: 5 }, 'manzana');
+  igual([r.packs, r.price], [undefined, 0.3]);
+  igual(m.gemelo(manzana, 'despensa').varies, true);
+});
+
 prueba('unidades en nombres de ticket', () => igual(
   ['CERV LAGER PK9 33CL', 'PACK 9 CERVEZA', 'YOG NAT 4X', 'CERVEZA 33CLX6', 'HUEVOS L DOCENA', 'HUEVOS MEDIA DOCENA', 'LECHE ENT 1L', 'AGUA 6X1,5L', 'COCA COLA 2L', 'PAN'].map(unidadesDeTicket),
   [9, 9, 4, 6, 12, 6, undefined, 6, undefined, undefined]));

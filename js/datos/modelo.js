@@ -224,10 +224,10 @@ export const esElMismo = (a, b) =>
 
 /** Copia de un producto para tenerlo también en otro sitio, sin unidades. */
 export function gemelo(p, sitio) {
-  const { name, image, codes, price, min, ideal, essential, typicalDays, openDays, bulk, category, section, aliases, packs } = p;
+  const { name, image, codes, price, min, ideal, essential, typicalDays, openDays, bulk, category, section, aliases, packs, varies } = p;
   return producto({
     id: nuevoId(), location: sitio, quantity: 0,
-    name, image, codes, price, min, ideal, essential, typicalDays, openDays, bulk, category, section, aliases, packs,
+    name, image, codes, price, min, ideal, essential, typicalDays, openDays, bulk, category, section, aliases, packs, varies,
   });
 }
 
@@ -248,6 +248,7 @@ export function mover(origen, destino, n) {
     d.codes = [...d.codes, ...origen.codes.filter((c) => !tieneCodigo(d, c.code))];
     d.aliases = [...new Set([...d.aliases, ...origen.aliases])];
     d.packs = { ...origen.packs, ...d.packs };
+    d.varies ??= origen.varies;
     if (origen.onList) Object.assign(d, { onList: true, listQty: origen.listQty, ticked: origen.ticked });
   }
   return { origen: vacio ? null : o, destino: d };
@@ -279,14 +280,17 @@ export const precioUnidad = (precio, trae = 1) => (precio === undefined ? undefi
 /** ¿Se aleja tanto del precio anterior que parece un pack mal contado o una errata? */
 export const precioRaro = (antes, ahora) => antes > 0 && ahora > 0 && (ahora / antes >= 2.5 || ahora / antes <= 0.4);
 
-/** Apunta cuántas unidades trae el producto cuando el ticket lo llama así. */
+/**
+ * Apunta cuántas unidades trae el producto cuando el ticket lo llama así.
+ * Los que cambian cada vez (varies: fruta a peso) no se recuerdan: el ticket lo pregunta.
+ */
 export const recordarPack = (p, clave, trae) => ({ ...p, packs: { ...p.packs, [clave]: trae } });
 
 /** Se corrige una línea de compra: el producto toma el precio nuevo si tenía el de esa línea. */
 export function corregirPrecio(p, antes, ahora, clave) {
   const viejo = precioUnidad(antes.price, antes.units);
   const nuevo = precioUnidad(ahora.price, ahora.units);
-  const q = (antes.units ?? 1) === (ahora.units ?? 1) ? { ...p } : recordarPack(p, clave, ahora.units ?? 1);
+  const q = p.varies || (antes.units ?? 1) === (ahora.units ?? 1) ? { ...p } : recordarPack(p, clave, ahora.units ?? 1);
   if (nuevo !== undefined && nuevo !== viejo && (p.price === undefined || Math.abs(p.price - viejo) < 0.005)) q.price = nuevo;
   return q;
 }

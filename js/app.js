@@ -1,7 +1,7 @@
 // Arranque: carga los datos, dibuja la pantalla que toca y la mantiene al día.
 
 import { h, boton } from './util/dom.js';
-import { mensaje } from './util/dialogo.js';
+import { mensajeFijo } from './util/dialogo.js';
 import { articulos, alCambiar, cargar } from './datos/estado.js';
 import { caducanPronto, SITIOS } from './datos/modelo.js';
 import { protegerDatos } from './datos/copia.js';
@@ -161,14 +161,20 @@ async function activarSinConexion() {
     if (!nuevo || !navigator.serviceWorker.controller) return;
     const actualizar = () => {
       navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-      nuevo.postMessage('activar');
+      (registro.waiting ?? nuevo).postMessage('activar');
     };
-    mensaje('Hay una versión nueva de ComprApp.', { acciones: [['Actualizar', actualizar]] });
+    mensajeFijo('Hay una versión nueva de ComprApp.', [['Actualizar', actualizar], ['Luego', () => {}]]);
   };
   ofrecer(registro.waiting);
   registro.addEventListener('updatefound', () => {
     const nuevo = registro.installing;
     nuevo.addEventListener('statechange', () => { if (nuevo.state === 'installed') ofrecer(nuevo); });
+  });
+  // El móvil deja la app dormida y la enseña tal cual: al volver también se comprueba.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    ofrecer(registro.waiting);
+    registro.update().catch(() => {}); // sin conexión no pasa nada
   });
 }
 

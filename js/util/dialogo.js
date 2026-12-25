@@ -82,9 +82,23 @@ export async function elegir(titulo, opciones, texto) {
 
 let reloj;
 
+/** Mensaje que vuelve a salir tras los demás hasta que se toca uno de sus botones. */
+let fijo = null;
+
 export function ocultarMensaje() {
   clearTimeout(reloj);
   document.querySelector('#mensaje').hidden = true;
+  if (fijo) mostrarFijo();
+}
+
+export function mensajeFijo(texto, acciones) {
+  fijo = { texto, acciones: acciones.map(([nombre, fn]) => [nombre, () => fn(), true]) };
+  if (document.querySelector('#mensaje').hidden) mostrarFijo();
+}
+
+function mostrarFijo() {
+  mensaje(fijo.texto, { acciones: fijo.acciones });
+  clearTimeout(reloj);
 }
 
 /** El mensaje vuelve a su sitio antes de cerrar la ventana en la que estaba. */
@@ -96,7 +110,7 @@ export function recogerMensaje(ventanaQueCierra) {
 /** Mensaje breve. deshacer: cambios que devolvió aplicar(). acciones: [[texto, función], ...]. */
 export function mensaje(texto, { deshacer, acciones = [] } = {}) {
   const caja = document.querySelector('#mensaje');
-  const opcion = (nombre, fn) => boton('', async () => { ocultarMensaje(); await fn(); }, nombre);
+  const opcion = (nombre, fn, quitaElFijo) => boton('', async () => { if (quitaElFijo) fijo = null; ocultarMensaje(); await fn(); }, nombre);
   caja.replaceChildren(
     h('span', {}, texto),
     ...acciones.map((a) => opcion(...a)),

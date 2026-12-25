@@ -24,6 +24,17 @@ export function abrirTicket() {
   });
 }
 
+/** Si las unidades de ese producto cambian cada vez, no se propone ningún número: se pregunta. */
+function segunDestino(l) {
+  const p = articulos().find((x) => x.id === l.destino);
+  if (!p) return l;
+  l.granel = !!p.bulk;
+  if (p.varies && !p.bulk) Object.assign(l, { varia: true, trae: undefined });
+  else if (l.varia) Object.assign(l, { varia: false, trae: l.trae ?? 1 });
+  return l;
+}
+const sinNumero = (l) => !l.discount && l.destino !== 'ignorar' && l.varia && !l.trae;
+
 /** Busca a qué producto corresponde una línea del ticket. */
 function proponer(linea) {
   if (linea.discount) return { ...linea, destino: 'descuento' };
@@ -39,12 +50,12 @@ function proponer(linea) {
   // Lo que se corrigió otra vez manda; si no, lo que diga la IA, el nombre o el código de barras.
   const recordado = conocidos.map((p) => p.packs?.[clave]).find(Boolean);
   const delCodigo = conocidos[0]?.codes.length === 1 ? conocidos[0].codes[0].qty : 1;
-  return {
-    ...linea, enCasa, sitio: '', sugeridos,
+  return segunDestino({
+    ...linea, enCasa, sitio: '', sugeridos, varia: false,
     trae: recordado ?? (linea.units > 1 ? linea.units : unidadesDeTicket(linea.name) ?? delCodigo),
     destino: elegido?.id ?? (sugeridos.length ? '' : 'nuevo'),
     nota: !elegido ? (candidatos.length ? 'está en varios sitios: elige' : '') : conocidos.length ? '✓ reconocido' : '¿es este? compruébalo',
-  };
+  });
 }
 
 const opcion = (p) => h('option', { value: p.id }, `${p.name} (${m.SITIOS[p.location].nombre.toLowerCase()})`);
@@ -60,16 +71,30 @@ function revisar(lineas) {
 
   function resumen() {
     const faltan = lineas.filter((l) => !l.destino).length;
-    estado.textContent = faltan ? `Te ${faltan === 1 ? 'falta' : 'faltan'} ${plural(faltan, 'línea')} por asignar.` : `${plural(activas().length, 'línea')} · ${euros(total())}`;
-    aceptar.disabled = faltan > 0 || !activas().length;
+    const contar = lineas.filter(sinNumero);
+    estado.textContent = !faltan && contar.length ? `¿Cuántas unidades son? Falta «Trae» en: ${contar.map((l) => l.name).join(', ')}` : faltan ? `Te ${faltan === 1 ? 'falta' : 'faltan'} ${plural(faltan, 'línea')} por asignar.` : `${plural(activas().length, 'línea')} · ${euros(total())}`;
+    aceptar.disabled = faltan > 0 || contar.length > 0 || !activas().length;
     reparto.pintar();
   }
 
   function fila(l) {
     if (l.discount) return filaDescuento(l, { alCambiar: resumen, alQuitar: () => { lineas = lineas.filter((x) => x !== l); resumen(); } });
     const caja = h('div', { class: 'linea-ticket' });
+    const marcar = () => { caja.className = `linea-ticket ${!l.destino || sinNumero(l) ? 'falta' : l.destino === 'ignorar' ? 'ignorada' : ''}`; };
+    const varia = () => h('label', { class: 'linea-interruptor' },
+      h('span', {}, '🍎 Cambia cada vez', h('small', {}, 'Fruta o verdura a peso: te preguntaré cuántas son en cada ticket')),
+      h('input', {
+        type: 'checkbox', class: 'interruptor', checked: l.varia,
+        onchange: (e) => {
+          l.varia = e.target.checked;
+          if (l.varia && l.trae === 1) l.trae = undefined;
+          if (!l.varia) l.trae ??= 1;
+          pintar();
+          resumen();
+        },
+      }));
     const pintar = () => {
-      const destino = h('select', { 'aria-label': `Producto para ${l.name}`, onchange: (e) => { l.destino = e.target.value; pintar(); resumen(); } },
+      const destino = h('select', { 'aria-label': `Producto para ${l.name}`, onchange: (e) => { l.destino = e.target.value; segunDestino(l); pintar(); resumen(); } },
         h('option', { value: '' }, 'Elegir producto…'),
         h('option', { value: 'nuevo' }, '➕ Producto nuevo'),
         h('option', { value: 'ignorar' }, '✕ Ignorar esta línea'),
@@ -80,7 +105,7 @@ function revisar(lineas) {
         h('option', { value: '' }, '🆕 Decidir después'),
         m.ORDEN_SITIOS.map((s) => h('option', { value: s }, `${m.SITIOS[s].icono} ${m.SITIOS[s].nombre}`)));
       sitio.value = l.sitio;
-      caja.className = `linea-ticket ${!l.destino ? 'falta' : l.destino === 'ignorar' ? 'ignorada' : ''}`;
+      marcar();
       caja.replaceChildren(
         h('strong', {}, l.name, l.nota && h('small', {}, ` ${l.nota}`)),
         destino,
@@ -88,7 +113,8 @@ function revisar(lineas) {
           h('label', {}, 'Nombre en casa', h('input', { value: l.enCasa, autocomplete: 'off', oninput: (e) => { l.enCasa = e.target.value; } })),
           sitio,
         ] : []),
-        camposLinea(l, { alCambiar: resumen, precioAnterior: () => articulos().find((p) => p.id === l.destino)?.price }));
+        camposLinea(l, { alCambiar: () => { marcar(); resumen(); }, precioAnterior: () => articulos().find((p) => p.id === l.destino)?.price }),
+        ...(l.granel || l.destino === 'ignorar' ? [] : [varia()]));
     };
     pintar();
     return caja;
@@ -133,7 +159,7 @@ function revisar(lineas) {
         creados.set(comparable(enCasa), p.id);
       }
       if (![p.name, ...p.aliases].some((a) => comparable(a) === clave)) p = { ...p, aliases: [...p.aliases, nombre] };
-      p = m.recordarPack(p, clave, l.trae);
+      p = l.varia ? { ...p, varies: true } : { ...m.recordarPack(p, clave, l.trae), varies: l.granel ? p.varies : undefined };
       cambiados.set(p.id, p);
       compra.push({ name: nombre, qty: l.qty, price: l.price, ...(l.trae > 1 && { units: l.trae }), productId: p.id });
     }

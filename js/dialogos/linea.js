@@ -28,14 +28,15 @@ export function filaDescuento(l, { alCambiar, alQuitar }) {
 
 /**
  * l es la línea { qty, price, trae } y se cambia directamente.
+ * Si l.varia, trae puede estar sin poner (undefined): falta decir cuántas son.
  * precioAnterior(): lo que costó la unidad la última vez, para avisar si se aleja mucho.
  */
 export function camposLinea(l, { alCambiar, precioAnterior = () => undefined }) {
   const resultado = pista();
   const aviso = h('p', { class: 'aviso-precio', hidden: true });
   function pintar() {
-    const unidad = precioUnidad(l.price, l.trae);
-    resultado.hidden = l.trae < 2;
+    const unidad = l.trae && precioUnidad(l.price, l.trae);
+    resultado.hidden = !(l.trae > 1);
     resultado.textContent = `= ${plural(l.qty * l.trae, 'unidad', 'unidades')}${unidad === undefined ? '' : ` a ${euros(unidad)}`}`;
     const antes = precioAnterior();
     aviso.hidden = !precioRaro(antes, unidad);
@@ -49,6 +50,6 @@ export function camposLinea(l, { alCambiar, precioAnterior = () => undefined }) 
     h('div', { class: 'tres' },
       campo('Cantidad', String(l.qty), numero, (x) => { l.qty = enteroDe(x); }),
       campo('Precio (€)', enCampo(l.price), { inputMode: 'decimal', placeholder: '0,00' }, (x) => { l.price = aNumero(x); }),
-      campo('Trae (uds.)', String(l.trae), numero, (x) => { l.trae = enteroDe(x); })),
+      campo('Trae (uds.)', String(l.trae ?? ''), { ...numero, placeholder: '¿?' }, (x) => { l.trae = l.varia && !(Number(x) >= 1) ? undefined : enteroDe(x); })),
     resultado, aviso);
 }
