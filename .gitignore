@@ -1,0 +1,7 @@
+# Copias de seguridad con datos personales
+comprapp-*.json
+nevera-*.json
+*.bak
+.claude/
+Thumbs.db
+.DS_Store
