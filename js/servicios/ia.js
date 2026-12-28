@@ -1,13 +1,16 @@
 // Ida y vuelta con la IA. La app no se conecta a ninguna: prepara el texto,
 // tú lo compartes con la que quieras y aquí se entiende su respuesta.
 
-import { aNumero, porNombre } from '../util/texto.js';
+import { aNumero, comparable, porNombre } from '../util/texto.js';
 import { corta, diasHasta } from '../util/fechas.js';
 import { SITIOS, primeraCaducidad, totalLotes } from '../datos/modelo.js';
 import { PEDIR_RECETAS } from './instrucciones-ia.js';
 
 const CABECERA = /^(cantidad|cant\.?|uds?\.?|unidades|producto|nombre)$/i;
-const NO_ES_PRODUCTO = /^(total|subtotal|iva|entregado|cambio|tarjeta|a pagar|ahorro|has ahorrado|bolsa)\b/i;
+const PARECE_PAGO = /^(total|subtotal|iva|entregado|cambio|tarjeta|a pagar|ahorro|has ahorrado|bolsa)\b/i;
+const DE_PAGO = new Set('total subtotal iva entregado cambio tarjeta a pagar pagado ahorro ahorrado has bolsa compra ticket factura venta importe base cuota incluido reducido general eur euro euros art articulo articulos efectivo devuelto credito debito bancaria visa mastercard contactless de del en la el con su por'.split(' '));
+/** 'TOTAL COMPRA' o 'IVA 10%' sí; 'TOTAL 0% FAGE' es un yogur. */
+const esPago = (nombre) => PARECE_PAGO.test(nombre) && comparable(nombre).split(' ').every((p) => DE_PAGO.has(p) || /^\d+$/.test(p));
 const ES_DESCUENTO = /^(descuentos?|dto|dcto|cup[oó]n)(?![a-zñáéíóú])/i;
 
 /** '-1,50', '−1,50 €' o '1,50-' */
@@ -32,10 +35,12 @@ export function leerRespuesta(texto) {
       qty = Math.max(1, Math.round(aNumero(partes[0].replace(/x/i, '')) ?? 1));
       [, name, precio, trae, claro] = partes;
     }
-    if (!/[a-zñáéíóú]/i.test(name) || NO_ES_PRODUCTO.test(name)) continue;
-    if (esNegativo(precio) || ES_DESCUENTO.test(name)) {
-      const resta = aNumero(precio?.replace(/[-−–]/g, ''));
-      if (resta) lineas.push({ qty: 1, name, price: -Math.round(resta * qty * 100) / 100, discount: true });
+    if (!/[a-zñáéíóú]/i.test(name) || esPago(name)) continue;
+    const resta = esNegativo(precio) || ES_DESCUENTO.test(name);
+    if (resta && PARECE_PAGO.test(name)) continue; // 'Total descuentos' repite los que ya vienen sueltos
+    if (resta) {
+      const importe = aNumero(precio?.replace(/[-−–]/g, ''));
+      if (importe) lineas.push({ qty: 1, name, price: -Math.round(importe * qty * 100) / 100, discount: true });
       continue;
     }
     const leida = { qty, name, price: aNumero(precio) };

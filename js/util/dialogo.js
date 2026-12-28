@@ -6,26 +6,58 @@ import { aplicar } from '../datos/estado.js';
 /**
  * Abre una ventana. Devuelve { el, cerrar(valor), cerrado } donde "cerrado" es
  * una promesa con el valor de cierre (undefined si se cierra sin elegir).
+ * Con protegida, si se ha tocado algo, salir() pregunta antes de perderlo.
  */
-export function ventana({ titulo, cuerpo, pie, clase = '', cerrarFuera = true }) {
+export function ventana({ titulo, cuerpo, pie, clase = '', cerrarFuera = true, protegida = false, tocada = false }) {
   let resolver;
   const cerrado = new Promise((ok) => { resolver = ok; });
   // Resuelve al momento: el evento 'close' del navegador puede llegar con retraso.
   const cerrar = (valor) => { resolver(valor); el.close(); };
+  let preguntando = false;
+  const salir = async () => {
+    if (preguntando) return false;
+    if (protegida && tocada) {
+      preguntando = true;
+      const si = await confirmar('Se perderá lo que has puesto aquí.', { titulo: '¿Salir sin guardar?', aceptar: 'Salir', cancelar: 'Seguir aquí', peligro: true });
+      preguntando = false;
+      if (!si) return false;
+    }
+    cerrar();
+    return true;
+  };
   const el = h('dialog', {
     class: clase, 'aria-label': titulo,
     onclose: () => { el.remove(); resolver(); },
-    onclick: (e) => { if (cerrarFuera && e.target === el) cerrar(); },
+    // Escape y el botón «Atrás» de Android.
+    oncancel: (e) => { if (protegida && e.target === el) { e.preventDefault(); salir(); } },
+    oninput: () => { tocada = true; },
+    onclick: (e) => {
+      if (cerrarFuera && e.target === el) cerrar();
+      if (e.target.closest('.v-cuerpo button')) tocada = true;
+    },
   },
     h('div', { class: 'v-caja' },
       h('div', { class: 'v-cabeza' }, h('h2', {}, titulo),
-        h('button', { type: 'button', class: 'v-cerrar', 'aria-label': 'Cerrar', onclick: () => cerrar() }, '✕')),
+        h('button', { type: 'button', class: 'v-cerrar', 'aria-label': 'Cerrar', onclick: () => salir() }, '✕')),
       h('div', { class: 'v-cuerpo' }, cuerpo),
       pie && h('div', { class: 'v-pie' }, pie)));
+  el.sinGuardar = () => protegida && tocada;
+  el.salir = salir;
   document.body.append(el);
   el.showModal();
-  return { el, cerrar, cerrado };
+  return { el, cerrar, salir, cerrado };
 }
+
+/** La ventana abierta que tiene algo a medias, si la hay. */
+export const ventanaSinGuardar = () => [...document.querySelectorAll('dialog[open]')].find((d) => d.sinGuardar?.());
+
+/** ¿Está bien todo lo escrito? Si no, señala la primera casilla mala. */
+export const camposBien = (el) => [...el.querySelectorAll('input')]
+  .filter((i) => !i.closest('[hidden], .ignorada'))
+  .every((i) => {
+    if (!i.checkValidity()) i.closest('details')?.setAttribute('open', '');
+    return i.reportValidity();
+  });
 
 /** Pregunta de sí o no. */
 export async function confirmar(texto, { titulo = '¿Seguro?', aceptar = 'Aceptar', cancelar = 'Cancelar', peligro = false } = {}) {

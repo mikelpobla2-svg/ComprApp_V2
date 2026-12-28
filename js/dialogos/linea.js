@@ -2,7 +2,7 @@
 // Los usan el ticket y la corrección de compras.
 
 import { h, boton, pista } from '../util/dom.js';
-import { aNumero, enCampo, enteroDe, euros, plural } from '../util/texto.js';
+import { aNumero, enCampo, enteroDe, errorPrecio, euros, plural } from '../util/texto.js';
 import { precioUnidad, precioRaro } from '../datos/modelo.js';
 
 export const nuevoDescuento = () => ({ name: 'Descuento', qty: 1, price: undefined, discount: true });
@@ -18,7 +18,7 @@ export function filaDescuento(l, { alCambiar, alQuitar }) {
       boton('quitar', () => { el.remove(); alQuitar(); }, '✕')),
     h('label', {}, '💸 Se resta (€)', h('input', {
       inputMode: 'decimal', placeholder: '0,00', value: l.price === undefined ? '' : enCampo(-l.price),
-      oninput: (e) => { const n = aNumero(e.target.value); l.price = n ? -n : undefined; alCambiar(); },
+      oninput: (e) => { const n = aNumero(e.target.value); l.price = n ? -n : undefined; e.target.setCustomValidity(errorPrecio(e.target.value)); alCambiar(); },
     })));
   el.querySelector('.quitar').setAttribute('aria-label', 'Quitar este descuento');
   return el;
@@ -41,13 +41,13 @@ export function camposLinea(l, { alCambiar, precioAnterior = () => undefined }) 
     if (!aviso.hidden) aviso.textContent = `⚠️ Sale a ${euros(unidad)} la unidad y la última vez fue ${euros(antes)}. ¿Es un pack? Revisa «Trae» y el precio.`;
   }
   const campo = (texto, valor, atributos, leer) => h('label', {}, texto,
-    h('input', { ...atributos, value: valor, oninput: (e) => { leer(e.target.value); pintar(); alCambiar(); } }));
+    h('input', { ...atributos, value: valor, oninput: (e) => { leer(e.target.value, e.target); pintar(); alCambiar(); } }));
   const numero = { type: 'number', min: '1', inputMode: 'numeric' };
   pintar();
   return h('div', { class: 'pila' },
     h('div', { class: 'tres' },
       campo('Cantidad', String(l.qty), numero, (x) => { l.qty = enteroDe(x); }),
-      campo('Precio (€)', enCampo(l.price), { inputMode: 'decimal', placeholder: '0,00' }, (x) => { l.price = aNumero(x); }),
+      campo('Precio (€)', enCampo(l.price), { inputMode: 'decimal', placeholder: '0,00' }, (x, casilla) => { l.price = aNumero(x); casilla.setCustomValidity(errorPrecio(x)); }),
       campo('Trae (uds.)', String(l.trae ?? ''), { ...numero, placeholder: '¿?' }, (x) => { l.trae = l.varia && !(Number(x) >= 1) ? undefined : enteroDe(x); })),
     resultado, aviso);
 }

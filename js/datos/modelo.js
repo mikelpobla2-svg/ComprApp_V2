@@ -197,8 +197,17 @@ export function abrir(p, dias) {
     ...p,
     openDays: dias,
     lots: separarLotes(p.lots, lote ? 1 : 0).quedan,
-    opened: [...p.opened, { openedAt: hoy(), expiry }],
+    // lot: la fecha que tenía cerrada, por si se abrió sin querer.
+    opened: [...p.opened, { openedAt: hoy(), expiry, ...(lote && { lot: { expiry: lote.expiry, approx: lote.approx } }) }],
   });
+}
+
+/** Se había abierto sin querer: vuelve a contar como cerrada, con su fecha de antes. */
+export function cerrarAbierto(p, unidad) {
+  const i = posicionAbierto(p, unidad);
+  if (i < 0) return p;
+  const { lot } = p.opened[i];
+  return producto({ ...p, opened: p.opened.filter((_, j) => j !== i), lots: lot ? sumarLote(p.lots, { ...lot, qty: 1 }) : p.lots });
 }
 
 const posicionAbierto = (p, unidad) =>
@@ -272,6 +281,29 @@ export const totalCompra = (c) => c.lines.reduce((t, l) => t + importeLinea(l), 
 export function miParte(c) {
   if (c.mine !== undefined) return c.mine;
   return c.split > 1 ? totalCompra(c) / c.split : totalCompra(c);
+}
+
+/** Compra del mismo día que comparte al menos la mitad de los productos: puede ser la misma. */
+export const compraParecida = (compras, dia, ids) => compras.find((c) => {
+  const suyos = new Set(c.lines.map((l) => l.productId).filter(Boolean));
+  const comunes = [...suyos].filter((id) => ids.has(id)).length;
+  return c.date === dia && comunes > 0 && comunes * 2 >= Math.min(suyos.size, ids.size);
+});
+
+/** Unidades que entraron en casa con una compra: Map de id de producto a cuántas. */
+export function unidadesCompradas(c) {
+  const total = new Map();
+  for (const l of c?.lines ?? []) if (l.productId) total.set(l.productId, (total.get(l.productId) ?? 0) + l.qty * (l.units ?? 1));
+  return total;
+}
+
+/** El ticket completa una compra ya apuntada: manda él, y se conserva lo que no trae. */
+export function unirCompra(vieja, nueva) {
+  const ids = new Set(nueva.lines.map((l) => l.productId));
+  const conDescuento = nueva.lines.some((l) => l.discount);
+  const resto = vieja.lines.filter((l) => (l.discount ? !conDescuento : !l.productId || !ids.has(l.productId)));
+  const otroReparto = nueva.split || nueva.mine !== undefined;
+  return { ...vieja, ...(otroReparto && { split: undefined, mine: undefined }), ...nueva, lines: [...nueva.lines, ...resto] };
 }
 
 /** Precio de cada unidad de un pack. Con 4 decimales, para que 9 × 0,6667 siga siendo 6 €. */

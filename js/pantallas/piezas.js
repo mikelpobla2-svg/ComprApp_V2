@@ -106,6 +106,7 @@ export function tarjetaAbierto(p, unidad, { conSitio = false } = {}) {
     botonNivel(p, unidad),
     puntos(p, () => menu(p.name, [
       ['✓', 'Gastado', () => acciones.terminarAbierto(p, unidad)],
+      ['↩️', 'Volver a cerrar', () => acciones.cerrarAbierto(p, unidad)],
       ['🗑️', 'Lo he tirado', () => acciones.tirar(p, unidad)],
       opcionLista(p),
       p.location === 'despensa' && ['🧊', 'Pasarlo a la nevera', () => acciones.abiertoALaNevera(p, unidad)],

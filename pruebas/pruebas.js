@@ -176,6 +176,43 @@ prueba('rechazar archivos que no son copias', () => {
   }
 });
 
+prueba('precios escritos de varias formas', () => igual(
+  ['1.234,56', "1'50", '1,234.56', '12,5 euros', '1.50', '0,8'].map(aNumero), [1234.56, 1.5, 1234.56, 12.5, 1.5, 0.8]));
+prueba('precios que no se entienden', () => igual(['tres', '1e9', '0x10', '-2', '1.2.3', '1,2,3'].map((x) => aNumero(x) ?? null), Array(6).fill(null)));
+prueba('volver a cerrar devuelve la fecha que tenía', () => {
+  const antes = p({ quantity: 3, lots: [lote(3, 20)] });
+  const abierto = m.abrir(antes, 4);
+  const r = m.cerrarAbierto(abierto, abierto.opened[0]);
+  igual([r.quantity, r.opened, r.lots], [3, [], [lote(3, 20)]]);
+});
+prueba('volver a cerrar sin fecha guardada no inventa ninguna', () => {
+  const r = m.cerrarAbierto(p({ quantity: 1, opened: [{ openedAt: hoy(), expiry: sumarDias(2) }] }), { openedAt: hoy(), expiry: sumarDias(2) });
+  igual([r.quantity, r.opened, r.lots], [1, [], []]);
+});
+prueba('el total no es un producto, el yogur Total sí', () => igual(
+  leerRespuesta('1 | TOTAL COMPRA | 9\n1 | IVA 10% | 1\n1 | TARJETA VISA | 9\n1 | BOLSA | 0,10\n1 | TOTAL 0% FAGE | 1,20\n1 | TARJETA REGALO | 5\n1 | BOLSA ENSALADA | 1').map((l) => l.name),
+  ['TOTAL 0% FAGE', 'TARJETA REGALO', 'BOLSA ENSALADA']));
+{
+  const linea = (id, qty = 1, otros = {}) => ({ name: id, qty, price: 1, productId: id, ...otros });
+  const vieja = { id: 'c', date: hoy(), source: 'lista', name: 'Súper', lines: [linea('pan', 2), linea('sal'), linea('pilas')] };
+  prueba('reconoce la misma compra', () => igual([
+    m.compraParecida([vieja], hoy(), new Set(['pan', 'sal', 'ajo']))?.id, m.compraParecida([vieja], sumarDias(-1), new Set(['pan', 'sal'])) ?? null, m.compraParecida([vieja], hoy(), new Set(['ajo', 'pan', 'x', 'y'])) ?? null,
+  ], ['c', null, null]));
+  prueba('el ticket completa la compra sin repetir líneas', () => {
+    const r = m.unirCompra(vieja, { source: 'ticket', lines: [linea('pan', 3), linea('ajo')] });
+    igual([r.id, r.name, r.lines.map((l) => `${l.qty} ${l.name}`)], ['c', 'Súper', ['3 pan', '1 ajo', '1 sal', '1 pilas']]);
+  });
+  prueba('unidades compradas con packs', () => igual([...m.unidadesCompradas({ lines: [linea('a', 2, { units: 6 }), linea('a')] })], [['a', 13]]));
+}
+prueba('una copia con datos raros se importa arreglada', () => {
+  const c = leerCopia({ app: 'comprapp', products: [
+    { id: 'a', name: 'Leche', location: 'nevera', quantity: 2, category: { x: 1 }, typicalDays: 1e12, lots: [{ qty: 1, expiry: '2026-02-30' }] },
+    { id: 'a', name: 'Pan', quantity: 1 }, { id: 'b', name: '  ', quantity: 1 },
+  ], purchases: [{ id: 'c', date: '2026-12-01', mine: 'mucho', lines: [{ name: 'Pan', qty: -3, price: 2 }] }, { id: 'd', date: '2026-13-45', lines: [] }] });
+  igual([c.productos.map((x) => [x.id, x.name, x.category, x.typicalDays, x.lots.length]), m.miParte(c.compras[0]), c.descartados],
+    [[['a', 'Leche', undefined, undefined, 0], ['a-2', 'Pan', undefined, undefined, 0]], 2, 2]);
+});
+
 let mal = 0;
 const lista = document.querySelector('#lista');
 for (const [nombre, fn] of pruebas) {

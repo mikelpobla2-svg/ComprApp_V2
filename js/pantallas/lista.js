@@ -1,8 +1,8 @@
 // Lista de la compra y modo compra.
 
 import { h, boton, etiqueta, contador, campoNumero } from '../util/dom.js';
-import { mensaje, ventana, hacer, elegir, avisar } from '../util/dialogo.js';
-import { euros, plural, porNombre, simple, enCampo, precioDeCampo } from '../util/texto.js';
+import { mensaje, ventana, hacer, elegir, avisar, camposBien } from '../util/dialogo.js';
+import { euros, plural, porNombre, simple, enCampo, errorPrecio, precioDeCampo } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { PASILLOS, ORDEN_PASILLOS, pasilloDe } from '../datos/clasificar.js';
 import { productos, articulos, ajuste, guardarProducto } from '../datos/estado.js';
@@ -69,8 +69,9 @@ function editar(p) {
 function cantidadYPrecio(p) {
   const nombre = h('input', { value: p.name, 'aria-label': 'Nombre' });
   const cantidad = campoNumero({ valor: m.cantidadLista(p), min: 1, nombre: 'Cantidad' });
-  const precio = h('input', { inputMode: 'decimal', value: enCampo(p.price), placeholder: '0,00' });
+  const precio = h('input', { inputMode: 'decimal', value: enCampo(p.price), placeholder: '0,00', oninput: () => precio.setCustomValidity(errorPrecio(precio.value)) });
   const guardar = () => {
+    if (!camposBien(v.el)) return;
     v.cerrar();
     hacer([guardarProducto({
       ...p,

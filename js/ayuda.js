@@ -1,9 +1,23 @@
 // Textos de ayuda y versión. En cada publicación: sube VERSION un punto (1.1 -> 1.2) y
 // añade arriba una entrada a NOVEDADES. La app la enseña una vez, hasta pulsar «Entendido».
 
-export const VERSION = '1.1';
+export const VERSION = '1.2';
 
 export const NOVEDADES = [
+  {
+    version: '1.2',
+    titulo: 'Versión 1.2 · 28 dic 2026',
+    texto: 'Más difícil perder algo o contar mal una compra.',
+    puntos: [
+      '↩️ ¿Has abierto algo sin querer? En su menú ⋯, «Volver a cerrar» lo deja como estaba.',
+      '✋ Si sales con algo a medias (un producto, un ticket…), la app pregunta antes de perderlo.',
+      '🧾 Si el ticket es de una compra que ya estaba apuntada, te pregunta y no la cuenta dos veces.',
+      '💶 Entiende precios como 1.234,56 o 1\'50. Si no entiende uno, te señala la casilla.',
+      '🥛 Los productos que empiezan por «Total» o «Tarjeta» ya no desaparecen del ticket.',
+      '📅 No deja guardar compras con fecha futura, total negativo o pagando más de lo que costó.',
+      '💾 Un dato estropeado ya no impide importar toda una copia.',
+    ],
+  },
   {
     version: '1.1',
     titulo: 'Versión 1.1 · 25 dic 2026',
@@ -41,7 +55,7 @@ export const GUIA = [
   { titulo: '🏠 Inicio', texto: 'Desliza la cocina o toca un mueble para entrar. Arriba tienes el buscador y ⚙ Opciones; abajo, Lista, Gastos y Escanear.' },
   { titulo: '📷 Escanear', texto: 'Gastar resta uno y Añadir suma. La cámara sigue abierta para que pases varios productos; al acabar, pulsa Listo. Lee códigos de barras y los QR de algunas etiquetas, que ya traen la caducidad. Si el código es nuevo, le pones nombre la primera vez y lo recordará.' },
   { titulo: '⋯ Menú de cada producto', texto: 'Desde ahí puedes abrir una unidad, moverla de sitio, añadirla a la lista o marcar que la has tirado. Toca el nombre para editarlo.' },
-  { titulo: '📂 Abiertos', texto: 'Al abrir algo, aparece aparte con los días que le quedan. Cambia su nivel (Lleno, Mitad, Casi vacío) o márcalo como gastado.' },
+  { titulo: '📂 Abiertos', texto: 'Al abrir algo, aparece aparte con los días que le quedan. Cambia su nivel (Lleno, Mitad, Casi vacío) o márcalo como gastado. Si lo abriste sin querer, usa «Volver a cerrar» en su menú ⋯.' },
   { titulo: '📅 Caducidad', texto: 'Rojo: 3 días o menos. Ámbar: esta semana. Un producto puede tener unidades con fechas distintas. En el congelador y en Hogar no se controla.' },
   { titulo: '🛒 Lista', texto: 'Escribe lo que necesites. Los esenciales (⭐) entran solos cuando queda poco. En «Quiero tener» indica cuántos te gusta tener y se apuntarán los que falten.' },
   { titulo: '🏪 En el súper', texto: 'Abre el Modo compra y ve tachando. Tachar no suma nada a casa: al pulsar Terminar eliges entre importar el ticket o guardarlo todo tal cual.' },

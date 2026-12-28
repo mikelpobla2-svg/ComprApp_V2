@@ -58,9 +58,13 @@ export function limpiarNombre(s) {
   return limpio[0].toUpperCase() + limpio.slice(1);
 }
 
-/** Convierte '1,45 €' en 1.45. Devuelve undefined si no es un número válido. */
+/** Convierte '1,45 €', "1'45" o '1.234,56' en número. Devuelve undefined si no se entiende. */
 export function aNumero(s) {
-  if (s === undefined || s === null || String(s).trim() === '') return undefined;
-  const n = Number(String(s).replace(/[€\s]/g, '').replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 ? n : undefined;
+  const t = String(s ?? '').replace(/€|euros?|\s/gi, '').replace(/['’´]/, ',');
+  const miles = t.match(/^\d{1,3}([.,])\d{3}(?:\1\d{3})*(?!\1)[.,]\d+$/)?.[1];
+  const limpio = (miles ? t.replaceAll(miles, '') : t).replace(',', '.');
+  return /^(\d+\.?\d*|\.\d+)$/.test(limpio) ? Number(limpio) : undefined;
 }
+
+/** Aviso para la casilla de un precio que no se entiende ('' si está bien o vacía). */
+export const errorPrecio = (texto) => (texto.trim() && aNumero(texto) === undefined ? 'No entiendo este precio. Escríbelo así: 1,50' : '');

@@ -1,12 +1,15 @@
 // Nombre de una compra y qué parte cuenta en tus gastos.
 
 import { h, boton, campoNumero, selector, pista } from '../util/dom.js';
-import { ventana } from '../util/dialogo.js';
-import { aNumero, enCampo, euros } from '../util/texto.js';
+import { ventana, camposBien } from '../util/dialogo.js';
+import { aNumero, enCampo, errorPrecio, euros } from '../util/texto.js';
 import { compras } from '../datos/estado.js';
 
-/** Campos de nombre y reparto. total es una función porque puede ir cambiando. */
-export function camposReparto(total, datos = {}) {
+/**
+ * Campos de nombre y reparto. total es una función porque puede ir cambiando.
+ * exacto(): si el total es seguro (no estimado ni con precios sin poner), no se puede haber pagado más.
+ */
+export function camposReparto(total, datos = {}, exacto = () => false) {
   let modo = datos.mine !== undefined ? 'importe' : datos.split > 1 ? 'dividir' : 'todo';
   const nombres = [...new Set(compras().map((c) => c.name).filter(Boolean))].slice(-8);
   const nombre = h('input', { value: datos.name ?? '', placeholder: 'Nombre (p. ej. Cena con amigos)', 'aria-label': 'Nombre de la compra', autocomplete: 'off', list: 'nombres-compra' });
@@ -20,6 +23,7 @@ export function camposReparto(total, datos = {}) {
     zonaPersonas.hidden = modo !== 'dividir';
     zonaImporte.hidden = modo !== 'importe';
     const parte = miParte();
+    importe.setCustomValidity(errorPrecio(importe.value) || (modo === 'importe' && exacto() && parte > total() + 0.005 ? `La compra entera son ${euros(total())}: no puedes haber pagado más.` : ''));
     resumen.textContent = modo === 'todo' ? `Total ${euros(total())}: cuenta entero en tus gastos.` : `Total ${euros(total())}${parte === undefined ? '' : ` → tu parte ${euros(parte)}`}`;
   }
   pintar();
@@ -37,11 +41,11 @@ export function camposReparto(total, datos = {}) {
   };
 }
 
-export async function pedirReparto(titulo, total, datos, aceptar) {
-  const campos = camposReparto(() => total, datos);
+export async function pedirReparto(titulo, total, datos, aceptar, exacto = false) {
+  const campos = camposReparto(() => total, datos, () => exacto);
   const v = ventana({
     titulo, clase: 'pequena', cuerpo: campos.el,
-    pie: [boton('', () => v.cerrar(), 'Cancelar'), boton('primario', () => v.cerrar(campos.leer()), aceptar)],
+    pie: [boton('', () => v.cerrar(), 'Cancelar'), boton('primario', () => { if (camposBien(v.el)) v.cerrar(campos.leer()); }, aceptar)],
   });
   return (await v.cerrado) ?? null;
 }

@@ -6,7 +6,7 @@ Pruebas hechas el 25-12-2026 en el ordenador, con la pantalla a tamaño de móvi
 - **42** son fallos reales. Se arreglan con **14 correcciones**, porque muchos comparten causa.
 - **9** parecían fallos y no lo son: el navegador o la propia app ya los frenan, o el resultado es razonable (27, 36, 38, 39, 44, 46, 47, 57 y 58).
 
-Nada está corregido todavía. El número entre paréntesis es el de la prueba.
+Los seis graves están corregidos en la 1.2; el resto, no. El número entre paréntesis es el de la prueba.
 
 ## Graves: pierdes algo o las cuentas salen mal sin que te enteres
 

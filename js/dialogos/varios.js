@@ -54,8 +54,8 @@ function revisar(lineas, sitio, categoria) {
   }, 'Añadir');
   pintar();
   const v = ventana({
-    titulo: 'Revisar', clase: 'alta', cerrarFuera: false,
+    titulo: 'Revisar', clase: 'alta', cerrarFuera: false, protegida: true, tocada: true,
     cuerpo: h('div', { class: 'pila' }, pista(`Van a ${m.SITIOS[sitio].nombre}${categoria ? ` · ${categoria}` : ''}. Corrige lo que haga falta.`), filas),
-    pie: [boton('', () => v.cerrar(), 'Cancelar'), anadir],
+    pie: [boton('', () => v.salir(), 'Cancelar'), anadir],
   });
 }

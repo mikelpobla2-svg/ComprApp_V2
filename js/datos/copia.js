@@ -1,7 +1,7 @@
 // Copia de seguridad: exportar, importar y traer los datos de Nevera.
 
-import { hoy, diasHasta } from '../util/fechas.js';
-import { producto } from './modelo.js';
+import { hoy, diasHasta, aFecha, aTexto } from '../util/fechas.js';
+import { producto, SITIOS } from './modelo.js';
 import * as estado from './estado.js';
 
 const DIAS_ENTRE_COPIAS = 14;
@@ -39,7 +39,21 @@ export function tocaCopia() {
 
 const esObjeto = (x) => x && typeof x === 'object' && typeof x.id === 'string';
 const lista = (x) => (Array.isArray(x) ? x : []);
-const esFecha = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x);
+const esFecha = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && aTexto(aFecha(x)) === x; // el 30 de febrero no
+const conTexto = (x) => typeof x === 'string' && x.trim() !== '';
+const texto = (x) => (conTexto(x) ? x : undefined);
+/** Entero de 1 a 9999, o undefined. */
+const cuantos = (x) => (Number(x) >= 1 && Number(x) <= 9999 ? Math.floor(Number(x)) : undefined);
+/** Dos registros con el mismo identificador se pisarían: el segundo recibe otro. */
+function sinRepetir(registros) {
+  const ids = new Set();
+  return registros.map((r) => {
+    let { id } = r;
+    while (ids.has(id)) id += '-2';
+    ids.add(id);
+    return id === r.id ? r : { ...r, id };
+  });
+}
 // Solo fotos incrustadas o de internet: nada de otras direcciones raras.
 const fotoValida = (x) => typeof x === 'string' && /^(data:image\/|https:\/\/)/.test(x);
 const precioValido = (x) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : undefined);
@@ -47,13 +61,19 @@ const precioValido = (x) => (typeof x === 'number' && Number.isFinite(x) && x >=
 function leerProducto(p, deNevera) {
   return producto({
     ...p,
+    category: texto(p.category),
+    section: texto(p.section),
+    typicalDays: cuantos(p.typicalDays),
+    openDays: cuantos(p.openDays),
+    ideal: cuantos(p.ideal),
     price: precioValido(p.price),
     image: fotoValida(p.image) ? p.image : undefined,
-    lots: lista(p.lots).filter((l) => l?.qty > 0 && esFecha(l.expiry)),
-    opened: lista(p.opened).filter((a) => a && esFecha(a.expiry) && esFecha(a.openedAt)),
+    lots: lista(p.lots).filter((l) => cuantos(l?.qty) && esFecha(l.expiry)).map((l) => ({ ...l, qty: cuantos(l.qty) })),
+    opened: lista(p.opened).filter((a) => a && esFecha(a.expiry) && esFecha(a.openedAt))
+      .map(({ lot, ...a }) => ({ ...a, ...(esFecha(lot?.expiry) && { lot }) })),
     aliases: lista(p.aliases).filter((a) => typeof a === 'string'),
     codes: lista(p.codes ?? (p.barcode ? [{ code: String(p.barcode), qty: 1 }] : []))
-      .filter((c) => typeof c?.code === 'string'),
+      .filter((c) => conTexto(c?.code)).map((c) => ({ ...c, qty: cuantos(c.qty) ?? 1 })),
     packs: Object.fromEntries(Object.entries(p.packs ?? {}).filter(([, trae]) => Number.isInteger(trae) && trae > 0)),
     // En Nevera la cantidad de la lista era siempre 1 si no la tocabas: aquí pasa a automática.
     listQty: deNevera && p.listQty === 1 ? 0 : p.listQty,
@@ -67,25 +87,30 @@ export function leerCopia(datos) {
   const copia = {
     app: deNevera ? 'Nevera' : 'ComprApp',
     fecha: typeof datos.exportedAt === 'string' ? datos.exportedAt.slice(0, 10) : undefined,
-    productos: datos.products
-      .filter((p) => esObjeto(p) && typeof p.name === 'string')
-      .map((p) => leerProducto(p, deNevera)),
-    compras: lista(datos.purchases)
+    productos: sinRepetir(datos.products
+      .filter((p) => esObjeto(p) && conTexto(p.name))
+      .map((p) => leerProducto(p, deNevera))),
+    compras: sinRepetir(lista(datos.purchases)
       .filter((c) => esObjeto(c) && esFecha(c.date) && Array.isArray(c.lines))
       .map((c) => ({
         ...c,
+        name: texto(c.name),
+        split: cuantos(c.split),
+        mine: precioValido(c.mine),
         lines: c.lines
-          .filter((l) => l && typeof l.name === 'string')
-          .map(({ units, ...l }) => ({ ...l, qty: Number(l.qty) || 1, price: l.discount && l.price < 0 ? -precioValido(-l.price) : precioValido(l.price), ...(units > 1 && { units: Math.floor(units) }) })),
-      })),
+          .filter((l) => l && conTexto(l.name))
+          .map(({ units, ...l }) => ({ ...l, qty: l.qty > 0 && Number.isFinite(Number(l.qty)) ? Number(l.qty) : 1, price: l.discount && l.price < 0 ? -precioValido(-l.price) : precioValido(l.price), ...(units > 1 && { units: Math.floor(units) }) })),
+      }))),
     categorias: lista(datos.categories).filter(
-      (c) => esObjeto(c) && typeof c.name === 'string' && typeof c.location === 'string',
+      (c) => esObjeto(c) && conTexto(c.name) && SITIOS[c.location],
     ),
-    bajas: lista(datos.waste).filter((b) => esObjeto(b) && esFecha(b.date)),
+    bajas: lista(datos.waste).filter((b) => esObjeto(b) && esFecha(b.date) && conTexto(b.name))
+      .map((b) => ({ ...b, qty: cuantos(b.qty) ?? 1, price: precioValido(b.price) })),
     pasillos: Array.isArray(datos.settings?.pasillos) ? datos.settings.pasillos : undefined,
   };
-  copia.descartados =
-    datos.products.length - copia.productos.length + (lista(datos.purchases).length - copia.compras.length);
+  copia.descartados = [
+    [datos.products, copia.productos], [datos.purchases, copia.compras], [datos.categories, copia.categorias], [datos.waste, copia.bajas],
+  ].reduce((t, [antes, ahora]) => t + lista(antes).length - ahora.length, 0);
   if (!copia.productos.length && !copia.compras.length) throw new Error('vacía');
   return copia;
 }

@@ -82,6 +82,7 @@ input, select, textarea {
   border: 1px solid var(--line); border-radius: 14px;
 }
 textarea { resize: vertical; }
+input:user-invalid { border-color: var(--red); }
 input[type=checkbox] { width: 26px; height: 26px; flex: none; padding: 0; accent-color: var(--accent); }
 summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }

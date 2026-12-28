@@ -48,9 +48,14 @@ Todo cambio de datos pasa por `aplicar()` o `hacer()`. Las fechas son textos `AA
 
 Deshacer en todo, tema claro/oscuro, lista por pasillos, modo compra, «Quiero tener», «Lo he tirado», importar tickets con varias líneas del mismo producto, copia de seguridad comprobada y reversible. Lo escrito a mano en la lista entra en casa al guardar la compra (en Nevera se perdía).
 
-## Estado (25-12-2026): 1.0 publicada; 1.1 lista para que la suba el usuario
+## Estado (28-12-2026): 1.1 publicada; 1.2 en la rama `rediseno`, sin subir
 
 Publicada en <https://mikelpobla2-svg.github.io/ComprApp_V2/>. El usuario hace `git push`.
+
+**Comprobado en la 1.2** (corrige los seis fallos graves de `INFORME-FALLOS.md` y añade «Volver a cerrar»)
+- En Chrome real, 26 pasos: salir con algo a medias (✕, Cancelar, Atrás, Escape), ticket repetido o de una compra ya apuntada, precios, fechas e importes imposibles, volver a cerrar.
+- Actualizar de 1.1 a 1.2 sin perder datos, y 58 pruebas de lógica.
+- El resto del informe sigue sin corregir. Atrás en un Android real está **sin comprobar**.
 
 **Comprobado en la 1.1**
 - Ticket con packs, corrección de una compra mal contada, precio raro, producto en dos sitios, deshacer.

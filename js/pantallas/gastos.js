@@ -139,7 +139,7 @@ function panelPrecios() {
 // ---------- Detalle ----------
 
 async function cambiarReparto(c) {
-  const datos = await pedirReparto('Nombre y reparto', m.totalCompra(c), c, 'Guardar');
+  const datos = await pedirReparto('Nombre y reparto', m.totalCompra(c), c, 'Guardar', c.lines.every((l) => l.price !== undefined));
   if (!datos) return;
   const { name, split, mine, ...resto } = c;
   await hacer([guardar('compras', { ...resto, ...datos })], 'Compra actualizada');

@@ -66,6 +66,8 @@ export async function abrirUnidad(p) {
   await hacer([guardarProducto(nuevo)], `Abierto: ${p.name} · ${textoQuedan(fecha).toLowerCase()}`);
 }
 
+export const cerrarAbierto = (p, unidad) => hacer([guardarProducto(m.cerrarAbierto(p, unidad))], `${p.name}: vuelve a estar sin abrir`);
+
 export function terminarAbierto(p, unidad) {
   const nuevo = m.terminarAbierto(p, unidad);
   const { nota, acciones } = avisoStock(p, nuevo);

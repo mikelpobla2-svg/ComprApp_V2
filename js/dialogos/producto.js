@@ -3,7 +3,7 @@
 import { h, boton, campoNumero, selector, pista } from '../util/dom.js';
 import { ventana, avisar, confirmar, elegir, hacer } from '../util/dialogo.js';
 import { corta, sumarDias, textoQuedan } from '../util/fechas.js';
-import { aNumero, comparable, enCampo, enteroDe, euros, parecidos, precioDeCampo, simple } from '../util/texto.js';
+import { aNumero, comparable, enCampo, enteroDe, errorPrecio, euros, parecidos, precioDeCampo, simple } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { emojiDe, pasilloDe, PASILLOS, ORDEN_PASILLOS } from '../datos/clasificar.js';
 import { articulos, categorias, compras, guardarProducto } from '../datos/estado.js';
@@ -127,7 +127,7 @@ export function abrirFormulario(original, borrador = {}) {
     const n = sinFecha();
     zonaLotes.replaceChildren(
       ...abiertos.map((a) => h('div', { class: 'quitable' }, h('span', {}, `📂 Abierto el ${corta(a.openedAt)} · ${textoQuedan(a.expiry)}`),
-        h('button', { type: 'button', 'aria-label': 'Quitar la marca de abierto', onclick: () => { abiertos = abiertos.filter((x) => x !== a); pintarLotes(); } }, '✕'))),
+        h('button', { type: 'button', 'aria-label': 'Quitar la marca de abierto', onclick: () => { abiertos = abiertos.filter((x) => x !== a); if (a.lot) lotes = m.sumarLote(lotes, { ...a.lot, qty: 1 }); pintarLotes(); } }, '✕'))),
       ...lotes.map((l) => h('div', { class: 'lote' },
         h('div', { class: 'contador' },
           boton('', () => { l.qty--; pintarLotes(); }, '−'), h('span', {}, String(l.qty)),
@@ -152,7 +152,7 @@ export function abrirFormulario(original, borrador = {}) {
   }
 
   // ---------- Precio ----------
-  const precio = h('input', { inputMode: 'decimal', placeholder: '0,00', value: enCampo(p.price) });
+  const precio = h('input', { inputMode: 'decimal', placeholder: '0,00', value: enCampo(p.price), oninput: () => precio.setCustomValidity(errorPrecio(precio.value)) });
   const historial = original ? m.historialPrecios(p, compras()).slice(-5) : [];
 
   /** Quien solo sabe lo que costó el pack lo escribe tal cual y lo reparte con este botón. */
@@ -218,6 +218,7 @@ export function abrirFormulario(original, borrador = {}) {
   function copiarDe(otro, ponerUnidades, code) {
     nombre.value = otro.name;
     precio.value = enCampo(otro.price);
+    precio.setCustomValidity('');
     foto ??= otro.image;
     categoria ||= otro.category ?? '';
     diasTipicos.value = otro.typicalDays ?? '';
@@ -272,10 +273,10 @@ export function abrirFormulario(original, borrador = {}) {
 
   const v = ventana({
     titulo: original ? 'Editar producto' : 'Añadir producto',
-    clase: 'alta', cerrarFuera: false,
+    clase: 'alta', cerrarFuera: false, protegida: true,
     cuerpo: formulario,
     pie: [
-      boton('', () => v.cerrar(), 'Cancelar'),
+      boton('', () => v.salir(), 'Cancelar'),
       h('button', { type: 'submit', class: 'primario', form: 'form-producto' }, 'Guardar'),
     ],
   });

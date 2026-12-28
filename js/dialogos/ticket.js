@@ -1,11 +1,11 @@
 // Importar un ticket: cada línea se une a un producto (o crea uno nuevo).
 
 import { h, boton, pista } from '../util/dom.js';
-import { ventana, confirmar, hacer } from '../util/dialogo.js';
+import { ventana, camposBien, confirmar, elegir, hacer } from '../util/dialogo.js';
 import { hoy } from '../util/fechas.js';
 import { comparable, euros, limpiarNombre, nombreBonito, parecidos, plural, porNombre } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
-import { articulos, productos, cambiarProducto, guardarProducto } from '../datos/estado.js';
+import { articulos, compras, productos, cambiarProducto, guardar, guardarProducto } from '../datos/estado.js';
 import { apuntarCompra } from '../acciones.js';
 import { ir } from '../navegacion.js';
 import { unidadesDeTicket } from '../servicios/codigos.js';
@@ -62,18 +62,18 @@ const opcion = (p) => h('option', { value: p.id }, `${p.name} (${m.SITIOS[p.loca
 
 function revisar(lineas) {
   const filas = h('div', { class: 'pila' });
-  const fecha = h('input', { type: 'date', value: hoy(), max: hoy() });
+  const fecha = h('input', { type: 'date', value: hoy(), min: '2000-01-01', max: hoy() });
   const activas = () => lineas.filter((l) => l.destino !== 'ignorar' && (!l.discount || lineaValida(l)));
   const total = () => activas().reduce((t, l) => t + (l.price ?? 0) * l.qty, 0);
-  const reparto = camposReparto(total);
+  const reparto = camposReparto(total, {}, () => activas().every((l) => l.price !== undefined));
   const estado = pista();
   const aceptar = boton('primario', () => aplicarTicket(), 'Confirmar');
 
   function resumen() {
     const faltan = lineas.filter((l) => !l.destino).length;
     const contar = lineas.filter(sinNumero);
-    estado.textContent = !faltan && contar.length ? `¿Cuántas unidades son? Falta «Trae» en: ${contar.map((l) => l.name).join(', ')}` : faltan ? `Te ${faltan === 1 ? 'falta' : 'faltan'} ${plural(faltan, 'línea')} por asignar.` : `${plural(activas().length, 'línea')} · ${euros(total())}`;
-    aceptar.disabled = faltan > 0 || contar.length > 0 || !activas().length;
+    estado.textContent = !faltan && contar.length ? `¿Cuántas unidades son? Falta «Trae» en: ${contar.map((l) => l.name).join(', ')}` : faltan ? `Te ${faltan === 1 ? 'falta' : 'faltan'} ${plural(faltan, 'línea')} por asignar.` : total() < 0 ? 'Los descuentos suman más que la compra: revísalos.' : `${plural(activas().length, 'línea')} · ${euros(total())}`;
+    aceptar.disabled = faltan > 0 || contar.length > 0 || !activas().length || total() < 0;
     reparto.pintar();
   }
 
@@ -122,18 +122,31 @@ function revisar(lineas) {
   filas.append(...lineas.map(fila));
 
   const v = ventana({
-    titulo: 'Revisar ticket', clase: 'alta', cerrarFuera: false,
+    titulo: 'Revisar ticket', clase: 'alta', cerrarFuera: false, protegida: true, tocada: true,
     cuerpo: h('div', { class: 'pila' },
       pista('¿Un pack, o varias piezas a peso (3 pimientos)? Deja la cantidad y el precio como en el ticket y pon en «Trae» cuántas unidades son: en casa entran sueltas y el precio no se multiplica.'),
       filas,
       boton('', () => { const l = proponer(nuevoDescuento()); lineas.push(l); filas.append(fila(l)); resumen(); }, '💸 Añadir descuento'),
       h('label', {}, 'Fecha de la compra', fecha),
       h('details', {}, h('summary', {}, '🏷️ Nombre y reparto (opcional)'), reparto.el)),
-    pie: [h('div', { class: 'v-estado' }, estado), boton('', () => v.cerrar(), 'Cancelar'), aceptar],
+    pie: [h('div', { class: 'v-estado' }, estado), boton('', () => v.salir(), 'Cancelar'), aceptar],
   });
   resumen();
 
   async function aplicarTicket() {
+    if (!camposBien(v.el)) return;
+    const dia = fecha.value || hoy();
+    // ¿Ya está apuntada? (el mismo ticket otra vez, o la lista guardada al terminar)
+    let misma = m.compraParecida(compras(), dia, new Set(activas().map((l) => l.destino)));
+    if (misma) {
+      const que = await elegir('¿Es la misma compra?', [
+        ['misma', 'Sí, es la misma', 'Se queda una sola, con lo que dice el ticket'],
+        ['otra', 'No, es otra compra', 'Se suma aparte'],
+      ], `Ese día ya hay una compra parecida${misma.name ? ` («${misma.name}»)` : ''} de ${euros(m.totalCompra(misma))}.`);
+      if (!que) return;
+      if (que === 'otra') misma = undefined;
+    }
+    const yaEnCasa = m.unidadesCompradas(misma); // de esa compra: no se suman otra vez
     // Copia de trabajo: dos líneas del ticket pueden ser del mismo producto.
     const cambiados = new Map();
     const compra = [];
@@ -150,8 +163,11 @@ function revisar(lineas) {
       const unidades = l.qty * l.trae;
       const precio = m.precioUnidad(l.price, l.trae);
       let p = cambiados.get(id) ?? articulos().find((x) => x.id === id);
-      if (p) p = m.comprar(p, unidades, precio);
-      else {
+      if (p) {
+        const ya = Math.min(unidades, yaEnCasa.get(p.id) ?? 0);
+        if (ya) yaEnCasa.set(p.id, yaEnCasa.get(p.id) - ya);
+        p = m.comprar(p, unidades - ya, precio);
+      } else {
         p = m.producto({
           id: m.nuevoId(), name: enCasa, location: l.sitio || 'despensa', unplaced: !l.sitio, pending: true,
           quantity: unidades, min: unidades > 1 ? 1 : 0, price: precio,
@@ -163,6 +179,8 @@ function revisar(lineas) {
       cambiados.set(p.id, p);
       compra.push({ name: nombre, qty: l.qty, price: l.price, ...(l.trae > 1 && { units: l.trae }), productId: p.id });
     }
+    // Se apuntaron más de las que dice el ticket: sobran en casa.
+    for (const [id, n] of yaEnCasa) if (n > 0 && cambiados.has(id)) cambiados.set(id, m.gastar(cambiados.get(id), n));
     v.cerrar();
     const cambios = [...cambiados.values()].map(guardarProducto);
     // Lo tachado que no venía en el ticket: seguramente no se compró al final.
@@ -171,7 +189,9 @@ function revisar(lineas) {
       `En el ticket no aparece: ${sobran.slice(0, 5).map((p) => p.name).join(', ')}${sobran.length > 5 ? '…' : ''}. ¿Lo quito de la lista? No se sumará a casa.`,
       { titulo: `${plural(sobran.length, 'tachado')} sin ticket`, aceptar: 'Quitarlo', cancelar: 'Dejarlo' },
     )) cambios.push(...sobran.map((p) => cambiarProducto(p.id, m.opQuitarDeLista(p))));
-    cambios.push(apuntarCompra('ticket', compra, { fecha: fecha.value || hoy(), ...reparto.leer() }));
+    cambios.push(misma
+      ? guardar('compras', m.unirCompra(misma, { source: 'ticket', lines: compra, ...reparto.leer() }))
+      : apuntarCompra('ticket', compra, { fecha: dia, ...reparto.leer() }));
 
     const nuevos = [...cambiados.values()].filter((p) => p.unplaced).length;
     await hacer(cambios, `Ticket guardado: ${plural(compra.length, 'línea')}`, {

@@ -1,7 +1,7 @@
 // Arranque: carga los datos, dibuja la pantalla que toca y la mantiene al día.
 
 import { h, boton } from './util/dom.js';
-import { mensajeFijo } from './util/dialogo.js';
+import { mensajeFijo, ventanaSinGuardar } from './util/dialogo.js';
 import { articulos, alCambiar, cargar } from './datos/estado.js';
 import { caducanPronto, SITIOS } from './datos/modelo.js';
 import { protegerDatos } from './datos/copia.js';
@@ -107,6 +107,15 @@ document.addEventListener('visibilitychange', mantenerEncendida);
 
 let anterior = pantallaActual();
 window.addEventListener('hashchange', () => {
+  const pendiente = ventanaSinGuardar();
+  if (pendiente) {
+    // «Atrás» con algo a medias: se vuelve a la pantalla y se pregunta antes de salir.
+    if (pantallaActual() !== anterior) {
+      history.forward();
+      pendiente.salir().then((si) => { if (si) history.back(); });
+    }
+    return;
+  }
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
   dejarDeOrdenar();
   buscador.value = '';
