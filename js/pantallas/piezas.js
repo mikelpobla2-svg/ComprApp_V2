@@ -2,7 +2,7 @@
 
 import { h, boton, etiqueta, contador } from '../util/dom.js';
 import { ventana, elegir } from '../util/dialogo.js';
-import { corta, diasHasta, textoCaducidad, textoQuedan } from '../util/fechas.js';
+import { corta, textoCaducidad, textoQuedan } from '../util/fechas.js';
 import { euros } from '../util/texto.js';
 import { emojiDe } from '../datos/clasificar.js';
 import * as m from '../datos/modelo.js';
@@ -23,8 +23,6 @@ export function miniatura(p) {
 function verFoto(p) {
   ventana({ titulo: p.name, clase: 'foto', cuerpo: h('img', { src: p.image, alt: `Foto de ${p.name}` }) });
 }
-
-const claseUrgencia = (fecha) => m.urgencia(fecha);
 
 /** Menú de acciones desde abajo. opciones: [[icono, texto, función], ...] */
 export function menu(titulo, opciones) {
@@ -70,7 +68,7 @@ export function tarjeta(p, { conSitio = false } = {}) {
   const agotado = p.quantity === 0;
   const etiquetas = [
     conSitio && etiqueta(`${m.SITIOS[p.location].icono} ${m.SITIOS[p.location].nombre}`),
-    lote && etiqueta(textoCaducidad(lote.expiry, lote.approx), claseUrgencia(lote.expiry)),
+    lote && etiqueta(textoCaducidad(lote.expiry, lote.approx), m.urgencia(lote.expiry)),
     siguiente && etiqueta(`+${lotes.filter((l) => l !== lote).reduce((t, l) => t + l.qty, 0)} el ${corta(siguiente.expiry)}`),
     p.opened.length > 0 && etiqueta(`📂 ${p.opened.length} abierto${p.opened.length === 1 ? '' : 's'}`),
     p.price !== undefined && etiqueta(euros(p.price)),
@@ -79,7 +77,7 @@ export function tarjeta(p, { conSitio = false } = {}) {
     m.enLista(p) && etiqueta('🛒 En lista', 'verde'),
     p.pending && etiqueta('📝 Sin completar', 'ambar'),
   ];
-  return h('article', { class: `tarjeta ${lote ? claseUrgencia(lote.expiry) : ''}` },
+  return h('article', { class: `tarjeta ${m.urgencia(lote?.expiry)}` },
     miniatura(p),
     info(p, etiquetas),
     !agotado && m.llevaNivel(p) && botonNivel(p),
@@ -98,11 +96,11 @@ export function tarjeta(p, { conSitio = false } = {}) {
 
 /** Tarjeta de una unidad abierta. */
 export function tarjetaAbierto(p, unidad, { conSitio = false } = {}) {
-  return h('article', { class: `tarjeta ${claseUrgencia(unidad.expiry)}` },
+  return h('article', { class: `tarjeta ${m.urgencia(unidad.expiry)}` },
     miniatura(p),
     info(p, [
       conSitio && etiqueta(`${m.SITIOS[p.location].icono} ${m.SITIOS[p.location].nombre}`),
-      etiqueta(textoQuedan(unidad.expiry), claseUrgencia(unidad.expiry)),
+      etiqueta(textoQuedan(unidad.expiry), m.urgencia(unidad.expiry)),
       etiqueta(`Abierto el ${corta(unidad.openedAt)}`),
     ]),
     botonNivel(p, unidad),
@@ -140,5 +138,3 @@ export const botonSeccion = (texto, nombre, fn, desactivado = false) =>
     type: 'button', class: 's-boton', 'aria-label': nombre, disabled: desactivado,
     onclick: (e) => { e.preventDefault(); e.stopPropagation(); fn(); },
   }, texto);
-
-export const diasPara = diasHasta;

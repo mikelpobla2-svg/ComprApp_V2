@@ -2,7 +2,7 @@
 
 import { hoy, corta, textoQuedan } from './util/fechas.js';
 import { euros, plural, simple } from './util/texto.js';
-import { hacer, mensaje, preguntar, confirmar, elegir } from './util/dialogo.js';
+import { hacer, preguntar, confirmar } from './util/dialogo.js';
 import * as m from './datos/modelo.js';
 import {
   productos, articulos, compras, buscarProducto, guardar, borrar, guardarProducto, cambiarProducto,
@@ -121,8 +121,8 @@ export function abiertoALaNevera(p, unidad) {
 
 // ---------- Lista de la compra ----------
 
-export function ponerEnLista(p, { callado = false } = {}) {
-  return hacer([guardarProducto(m.ponerEnLista(p))], callado ? null : `«${p.name}» añadido a la lista`);
+export function ponerEnLista(p) {
+  return hacer([guardarProducto(m.ponerEnLista(p))], `«${p.name}» añadido a la lista`);
 }
 
 export function quitarDeLista(p) {
@@ -180,5 +180,3 @@ export function guardarTachados(datos) {
     apuntarCompra('lista', lineas, datos),
   ], `Compra guardada: ${plural(lista.length, 'producto')}`);
 }
-
-export { mensaje, elegir };

@@ -3,7 +3,7 @@
 import { h, boton, campoNumero, selector, pista } from '../util/dom.js';
 import { ventana, avisar, confirmar, elegir, hacer } from '../util/dialogo.js';
 import { corta, sumarDias, textoQuedan } from '../util/fechas.js';
-import { aNumero, comparable, enCampo, euros, parecidos, precioDeCampo, simple } from '../util/texto.js';
+import { aNumero, comparable, enCampo, enteroDe, euros, parecidos, precioDeCampo, simple } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { emojiDe, pasilloDe, PASILLOS, ORDEN_PASILLOS } from '../datos/clasificar.js';
 import { articulos, categorias, compras, guardarProducto } from '../datos/estado.js';
@@ -41,12 +41,6 @@ async function elegirCategoria(sitio) {
   }
   pintar();
   return (await v.cerrado) ?? null;
-}
-
-/** Lista de etiquetas con ✕ (códigos, nombres de ticket). */
-function quitables(lista, texto, alQuitar) {
-  return lista.map((x) => h('div', { class: 'quitable' }, h('span', {}, texto(x)),
-    h('button', { type: 'button', 'aria-label': `Quitar ${texto(x)}`, onclick: () => alQuitar(x) }, '✕')));
 }
 
 /**
@@ -132,7 +126,7 @@ export function abrirFormulario(original, borrador = {}) {
     lotes = lotes.filter((l) => l.qty > 0);
     const n = sinFecha();
     zonaLotes.replaceChildren(
-      ...[...abiertos].map((a) => h('div', { class: 'quitable' }, h('span', {}, `📂 Abierto el ${corta(a.openedAt)} · ${textoQuedan(a.expiry)}`),
+      ...abiertos.map((a) => h('div', { class: 'quitable' }, h('span', {}, `📂 Abierto el ${corta(a.openedAt)} · ${textoQuedan(a.expiry)}`),
         h('button', { type: 'button', 'aria-label': 'Quitar la marca de abierto', onclick: () => { abiertos = abiertos.filter((x) => x !== a); pintarLotes(); } }, '✕'))),
       ...lotes.map((l) => h('div', { class: 'lote' },
         h('div', { class: 'contador' },
@@ -187,9 +181,10 @@ export function abrirFormulario(original, borrador = {}) {
     pintarRepartir();
     zonaCodigos.replaceChildren(
       ...codigos.map((c) => h('div', { class: 'quitable' }, h('span', {}, `Código ${c.code}`),
-        h('label', { class: 'mini-campo' }, 'trae', h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(c.qty), 'aria-label': 'Unidades que trae este código', onchange: (e) => { const qty = Math.max(1, Math.floor(Number(e.target.value) || 1)); codigos = codigos.map((x) => (x === c ? { ...c, qty } : x)); ajustarCantidad(c.qty, qty); pintarCodigos(); } }), 'ud.'),
+        h('label', { class: 'mini-campo' }, 'trae', h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(c.qty), 'aria-label': 'Unidades que trae este código', onchange: (e) => { const qty = enteroDe(e.target.value); codigos = codigos.map((x) => (x === c ? { ...c, qty } : x)); ajustarCantidad(c.qty, qty); pintarCodigos(); } }), 'ud.'),
         h('button', { type: 'button', 'aria-label': `Quitar código ${c.code}`, onclick: () => { codigos = codigos.filter((x) => x !== c); pintarCodigos(); } }, '✕'))),
-      ...quitables(alias, (a) => `En el ticket: ${a}`, (a) => { alias = alias.filter((x) => x !== a); pintarCodigos(); }));
+      ...alias.map((a) => h('div', { class: 'quitable' }, h('span', {}, `En el ticket: ${a}`),
+        h('button', { type: 'button', 'aria-label': `Quitar En el ticket: ${a}`, onclick: () => { alias = alias.filter((x) => x !== a); pintarCodigos(); } }, '✕'))));
   }
   async function ponerCodigo(leido) {
     codigo.value = '';

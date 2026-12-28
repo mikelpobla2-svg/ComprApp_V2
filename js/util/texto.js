@@ -8,6 +8,9 @@ export const enCampo = (n) => (n === undefined ? '' : n.toFixed(2).replace('.', 
 /** El precio escrito en un campo; si no se ha tocado, conserva los decimales que tenía. */
 export const precioDeCampo = (texto, anterior) => (texto === enCampo(anterior) ? anterior : aNumero(texto));
 
+/** Unidades escritas en un campo: entero y, como poco, 1. */
+export const enteroDe = (texto) => Math.max(1, Math.floor(Number(texto) || 1));
+
 /** plural(2, 'producto') -> '2 productos' */
 export const plural = (n, palabra, varios = `${palabra}s`) => `${n} ${n === 1 ? palabra : varios}`;
 

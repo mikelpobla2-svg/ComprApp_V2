@@ -324,7 +324,7 @@ export function historialPrecios(p, compras) {
 
 // ---------- Categorías ----------
 
-export const claveCategoria = (nombre) => simple(nombre);
+export const claveCategoria = simple;
 export const idCategoria = (sitio, nombre) => `${sitio}:${(nombre ?? '').trim().toLowerCase()}`;
 
 // ---------- Qué caduca ----------

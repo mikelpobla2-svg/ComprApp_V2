@@ -92,6 +92,15 @@ export function leerCopia(datos) {
 
 const COLECCIONES = ['productos', 'compras', 'categorias', 'bajas'];
 
+/** Cambios para guardar esos datos y, si se sustituye, borrar lo que no esté en ellos. */
+function cambiosPara(datos, sustituir) {
+  return COLECCIONES.flatMap((almacen) => {
+    const ids = new Set(datos[almacen].map((x) => x.id));
+    const sobran = sustituir ? estado[almacen]().filter((x) => !ids.has(x.id)) : [];
+    return [...sobran.map((x) => estado.borrar(almacen, x.id)), ...datos[almacen].map((x) => estado.guardar(almacen, x))];
+  });
+}
+
 /**
  * Importa una copia ya leída.
  *  - combinar: añade lo que falte y actualiza lo que coincida.
@@ -100,15 +109,7 @@ const COLECCIONES = ['productos', 'compras', 'categorias', 'bajas'];
  */
 export async function importarCopia(copia, { sustituir = false } = {}) {
   await estado.ponerAjuste('antesDeImportar', { cuando: new Date().toISOString(), copia: crearCopia() });
-  const cambios = [];
-  for (const almacen of COLECCIONES) {
-    const nuevos = new Set(copia[almacen].map((x) => x.id));
-    if (sustituir) {
-      for (const x of estado[almacen]()) if (!nuevos.has(x.id)) cambios.push(estado.borrar(almacen, x.id));
-    }
-    for (const x of copia[almacen]) cambios.push(estado.guardar(almacen, x));
-  }
-  await estado.aplicar(cambios);
+  await estado.aplicar(cambiosPara(copia, sustituir));
   if (copia.pasillos) await estado.ponerAjuste('pasillos', copia.pasillos);
   // Se vuelve a leer del disco para comprobar lo que de verdad ha quedado guardado.
   await estado.cargar();
@@ -127,14 +128,8 @@ export const copiaAnterior = () => estado.ajuste('antesDeImportar');
 
 export async function deshacerImportacion() {
   const { copia } = copiaAnterior();
-  const cambios = [];
   const antes = { productos: copia.products, compras: copia.purchases, categorias: copia.categories, bajas: copia.waste };
-  for (const almacen of COLECCIONES) {
-    const ids = new Set(antes[almacen].map((x) => x.id));
-    for (const x of estado[almacen]()) if (!ids.has(x.id)) cambios.push(estado.borrar(almacen, x.id));
-    for (const x of antes[almacen]) cambios.push(estado.guardar(almacen, x));
-  }
-  await estado.aplicar(cambios);
+  await estado.aplicar(cambiosPara(antes, true));
   await estado.ponerAjuste('antesDeImportar', null, { refrescar: true });
 }
 

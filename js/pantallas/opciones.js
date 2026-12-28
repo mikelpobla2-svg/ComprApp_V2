@@ -91,9 +91,6 @@ function moverPasillo(id, salto) {
   return ponerAjuste('pasillos', orden, { refrescar: true });
 }
 
-// ---------- Ayuda ----------
-
-
 let protegido = null;
 navigator.storage?.persisted?.().then((si) => { protegido = si; });
 

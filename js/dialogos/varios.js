@@ -2,7 +2,7 @@
 
 import { h, boton, pista, selector } from '../util/dom.js';
 import { ventana, hacer } from '../util/dialogo.js';
-import { comparable, nombreBonito, plural } from '../util/texto.js';
+import { comparable, enteroDe, nombreBonito, plural } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { articulos, categorias, guardarProducto } from '../datos/estado.js';
 import { PEDIR_LISTA } from '../servicios/instrucciones-ia.js';
@@ -34,7 +34,7 @@ function revisar(lineas, sitio, categoria) {
       return h('div', { class: 'linea-ticket' },
         h('div', { class: 'varios-fila' },
           h('input', { value: l.nombre, 'aria-label': 'Nombre', oninput: (e) => { l.nombre = e.target.value; nota.textContent = existente(l) ? 'Ya lo tienes: se sumará' : ''; } }),
-          h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(l.n), 'aria-label': 'Cantidad', oninput: (e) => { l.n = Math.max(1, Math.floor(Number(e.target.value) || 1)); } }),
+          h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(l.n), 'aria-label': 'Cantidad', oninput: (e) => { l.n = enteroDe(e.target.value); } }),
           h('button', { type: 'button', class: 'quitar', 'aria-label': `Quitar ${l.nombre}`, onclick: () => { lineas = lineas.filter((x) => x !== l); pintar(); } }, '✕')),
         nota);
     }));

@@ -2,10 +2,8 @@
 // Los usan el ticket y la corrección de compras.
 
 import { h, boton, pista } from '../util/dom.js';
-import { aNumero, enCampo, euros, plural } from '../util/texto.js';
+import { aNumero, enCampo, enteroDe, euros, plural } from '../util/texto.js';
 import { precioUnidad, precioRaro } from '../datos/modelo.js';
-
-const enteroDe = (texto) => Math.max(1, Math.floor(Number(texto) || 1));
 
 export const nuevoDescuento = () => ({ name: 'Descuento', qty: 1, price: undefined, discount: true });
 

@@ -41,13 +41,10 @@ async function lectorDelMovil() {
   }
 }
 
-/** Lee el código de una foto ya hecha. */
-export const leerDeFoto = (archivo) => leerConZxing(archivo);
-
 async function porFoto() {
   const archivo = await elegirFoto({ camara: true });
   if (!archivo) return null;
-  const texto = await leerDeFoto(archivo).catch(() => null);
+  const texto = await leerConZxing(archivo).catch(() => null);
   if (!texto) await avisar('No se ha podido leer el código. Prueba con más luz y el código bien enfocado.');
   return texto;
 }
