@@ -1,9 +1,25 @@
 // Textos de ayuda y versión. En cada publicación: sube VERSION un punto (1.1 -> 1.2) y
 // añade arriba una entrada a NOVEDADES. La app la enseña una vez, hasta pulsar «Entendido».
 
-export const VERSION = '1.3';
+export const VERSION = '1.4';
 
 export const NOVEDADES = [
+  {
+    version: '1.4',
+    titulo: 'Versión 1.4 · 29 dic 2026',
+    texto: 'La compra entera, con un solo copiar y pegar.',
+    puntos: [
+      '🧾 En «Ticket», toca «Copiar» y pega el texto en tu IA con la foto del ticket. Su respuesta trae productos, precios, sitios y fechas.',
+      '📸 Si añades fotos de los envases, también apunta sus fechas de caducidad.',
+      '✅ Un solo repaso, con lo dudoso arriba. Si está bien, se guarda con un toque. Te avisa si el total no cuadra.',
+      '📅 Lo de la nevera y la despensa recibe una fecha aproximada con su fiabilidad. Es orientativa: si dice «mira el envase», manda el envase.',
+      '❄️ Lo del congelador sigue sin fecha. Al pasarlo a la nevera, se pone 1 día.',
+      '🍎 La fruta a peso entra como 1. Luego dices cuántas piezas son.',
+      '💶 El precio de un producto es lo que pagaste en total. Cambiar las unidades no lo toca.',
+      '🧠 Recuerda el nombre, el sitio y los días que corrijas.',
+      '🛍️ La bolsa cuenta en Gastos, pero no entra en casa.',
+    ],
+  },
   {
     version: '1.3',
     titulo: 'Versión 1.3 · 29 dic 2026',

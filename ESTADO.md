@@ -6,13 +6,15 @@ Actualizado el 29-12-2026. Máximo una página.
 
 | | Versión | Dónde |
 |---|---|---|
-| Publicada | 1.3 | Rama `main` y etiqueta `v1.3`, desde el 29-12-2026. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
-| Anteriores | 1.2 y 1.1 | Etiquetas `v1.2` y `v1.1` |
-| En curso | Sin número | Rama `desarrollo`, con cambios que aún no están en GitHub |
+| Publicada | 1.4 | Rama `main` y etiqueta `v1.4`, desde el 29-12-2026. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
+| Anteriores | 1.3, 1.2 y 1.1 | Etiquetas `v1.3`, `v1.2` y `v1.1` |
+| En curso | Sin número | Rama `desarrollo`, también en GitHub: de momento, igual que `main` |
 
 ## Pendiente de publicar
 
-Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.4. **No publicar hasta que el usuario lo pruebe en el móvil.**
+Nada. Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.5.
+
+## Hecho en la 1.4
 
 - **Compra entera de una vez**: botón «Copiar» con el texto para la IA, y su respuesta trae productos, precios, sitio, fechas de envases, dudas y total. Un solo repaso, con lo dudoso arriba, y se guarda con un toque. Avisa si no cuadra el total o si falta algo. Lo pegado se conserva hasta guardar.
 - **Fechas orientativas** para todo lo de nevera y despensa, con su fiabilidad (alta, media, baja o confirmada). Congelador y hogar, sin fecha. Del congelador a la nevera, 1 día.
@@ -21,7 +23,7 @@ Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La
 - **Bolsa del súper**: cuenta en Gastos, para que coincida con el ticket, y no entra en casa.
 - **Precio**: es lo pagado en total por el producto. Cambiar las unidades de casa no lo toca, ni los gastos.
 
-Probado en el ordenador: pruebas automáticas y, en pantalla de tamaño móvil, tres tickets inventados (normal, dudoso y mal pegado) y una copia antigua inventada.
+Probado en el ordenador: pruebas automáticas y, en pantalla de tamaño móvil, tres tickets inventados (normal, dudoso y mal pegado) y una copia antigua inventada. Falta en un móvil y con una IA real.
 
 ## Hecho en la 1.3
 
@@ -39,7 +41,7 @@ Probado en el ordenador: pruebas automáticas y, en pantalla de tamaño móvil, 
 - Los fallos menos graves del informe, 8 correcciones:
   - Medios: cantidades disparatadas, fechas disparatadas, lista que no entiende cómo se escribe, respuestas de la IA con adornos, «Deshacer» que deshace de más, códigos que no son de producto.
   - Leves: el producto cambia mientras se edita, botones pequeños.
-- Probar en un móvil la 1.2 y la 1.3.
+- Probar en un móvil la 1.2, la 1.3 y la 1.4.
 
 ## Decisiones
 
