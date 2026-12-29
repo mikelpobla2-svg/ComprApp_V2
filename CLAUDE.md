@@ -7,6 +7,8 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - **Al empezar**, lee `ESTADO.md`.
 - **Al terminar cada tarea**, actualiza `ESTADO.md`. Que sea breve: una página como máximo.
 - **Cuando el usuario diga «sube»**, haz commit y push de la rama actual, sin volver a preguntar. Nunca subas nada ni lo pases a `main` sin que lo diga.
+- **Al escribir o cambiar código**, usa la skill `ponytail`.
+- **Para archivos o salidas largas que solo haya que consultar**, usa las herramientas de context-mode.
 - La carpeta de la app antigua (`../nevera-7k2q-main`) es la única copia: **solo lectura**.
 - El repositorio de GitHub lo crea el usuario.
 - Consultar antes de añadir algo que exija pagar, crear cuentas o enviar datos a un servidor.
@@ -51,7 +53,7 @@ Todo cambio de datos pasa por `aplicar()` o `hacer()`. Las fechas son textos `AA
 
 Deshacer en todo, tema claro/oscuro, lista por pasillos, modo compra, «Quiero tener», «Lo he tirado», importar tickets con varias líneas del mismo producto, copia de seguridad comprobada y reversible. Lo escrito a mano en la lista entra en casa al guardar la compra (en Nevera se perdía).
 
-## Estado (28-12-2026): 1.1 publicada; 1.2 en la rama `rediseno`, sin subir
+## Estado (28-12-2026): 1.1 publicada; 1.2 en la rama `rediseno`, sin publicar
 
 Publicada en <https://mikelpobla2-svg.github.io/ComprApp_V2/>. El push se hace solo cuando el usuario dice «sube».
 

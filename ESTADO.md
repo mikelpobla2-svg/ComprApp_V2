@@ -7,7 +7,7 @@ Actualizado el 29-12-2026. Máximo una página.
 | | Versión | Dónde |
 |---|---|---|
 | Publicada | 1.1 | Rama `main`, etiqueta `v1.1`. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
-| En curso | 1.2 | Rama `rediseno`, solo en este ordenador, sin subir |
+| En curso | 1.2 | Rama `rediseno`, subida a GitHub pero sin publicar (no está en `main`) |
 
 ## Hecho en la 1.2
 
