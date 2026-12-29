@@ -36,7 +36,7 @@ Cada cambio se apunta aquí; el número de versión se pone solo al publicar. Ex
 - **Diseño: sin elegir.** Hay 3 propuestas en `ComprApp\propuestas-diseno` (fuera de este repositorio): Casa 3D, Con peso y Madurez.
 - Los productos a peso se quedan como están.
 - Descartado por ahora: repetir la compra habitual y presupuesto mensual.
-- Idea futura: usar un mini PC como servidor para compartir la casa, hacia mediados de enero de 2027.
+- Idea futura: usar un mini PC como servidor para compartir la casa, hacia mediados de enero de 2027. Hablar antes cómo se accede desde fuera de casa y las copias.
 - Las decisiones técnicas están en `CLAUDE.md`.
 
 ## Sin probar
@@ -44,4 +44,5 @@ Cada cambio se apunta aquí; el número de versión se pone solo al publicar. Ex
 - Un móvil de verdad: sobre todo el botón Atrás de Android; también cámara, linterna, instalación, compartir y deslizar.
 - iPhone/Safari y Firefox.
 - Una IA real leyendo un ticket con el formato actual.
+- El lector propio de Android (`BarcodeDetector`) y los QR GS1 con cámara.
 - Una copia real de Nevera.

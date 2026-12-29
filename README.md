@@ -31,23 +31,40 @@ Después abre <http://localhost:8080>. Abrir `index.html` con doble clic no func
 
 Las pruebas están en <http://localhost:8080/pruebas/>.
 
-## Publicar un cambio
+## Guardar un cambio
+
+Un cambio no es una versión: no se tocan `VERSION` ni `NOVEDADES`.
 
 1. Cambia los archivos que toque.
-2. En `js/ayuda.js`, sube `VERSION` un punto (1.1 → 1.2) y añade arriba una entrada a `NOVEDADES`. La app la enseña al actualizarse hasta que se pulsa «Entendido».
-3. **Siempre**, antes de guardar en Git:
+2. **Siempre**, antes de guardar en Git:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File herramientas\preparar.ps1
    ```
 
    Sin este paso los móviles no se enteran del cambio.
-4. Guarda y sube:
+3. Guárdalo y apúntalo en `ESTADO.md`, en «Pendiente de publicar»:
 
    ```powershell
    git add .
    git commit -m "Qué ha cambiado"
-   git push
+   ```
+
+Para subir la rama a GitHub sin publicar: `git push`. Los móviles solo reciben lo que llega a `main`.
+
+## Publicar una versión
+
+Una versión reúne todos los cambios guardados desde la anterior.
+
+1. En `js/ayuda.js`, pon en `VERSION` un punto más que la última publicada (1.1 → 1.2) y añade arriba una entrada a `NOVEDADES` con todos los cambios. La app la enseña al actualizarse hasta que se pulsa «Entendido».
+2. Ejecuta `preparar.ps1` y guarda los cambios, como en el apartado anterior.
+3. Pásala a `main`, ponle su etiqueta y súbelo todo, cambiando `RAMA` y el número:
+
+   ```powershell
+   git switch main
+   git merge RAMA
+   git tag v1.2
+   git push origin main v1.2
    ```
 
 En uno o dos minutos la app mostrará «Hay una versión nueva» con el botón **Actualizar**.
