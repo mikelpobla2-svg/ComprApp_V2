@@ -33,7 +33,7 @@ function leerFecha(s) {
  * Entiende líneas "cantidad | nombre | precio | unidades que trae | nombre claro | sitio | fecha | duda"
  * (también con ; o tabulador). De la tercera en adelante pueden faltar.
  * Un descuento sale con discount y el precio en negativo.
- * En extra deja el total y la fecha del ticket, y las líneas que no ha entendido (raras).
+ * En extra deja el total y la fecha del ticket, lo pagado en bolsas y las líneas que no ha entendido (raras).
  */
 export function leerRespuesta(texto, extra = {}) {
   const lineas = [];
@@ -67,7 +67,7 @@ export function leerRespuesta(texto, extra = {}) {
       continue;
     }
     if (ES_TOTAL.test(comparable(name))) extra.total = partes.slice(1).map(aNumero).findLast((n) => n !== undefined) ?? extra.total;
-    // La bolsa no es un producto de casa, pero cuenta para que cuadre el total.
+    // La bolsa no es un producto de casa, pero sí un gasto.
     if (esPago(name) && /^bolsa/i.test(name)) extra.bolsas = (extra.bolsas ?? 0) + (aNumero(precio) ?? 0) * qty;
     if (esPago(name)) continue;
     const resta = esNegativo(precio) || ES_DESCUENTO.test(name);

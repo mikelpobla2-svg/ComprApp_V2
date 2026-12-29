@@ -277,6 +277,12 @@ prueba('ticket normal: todo entra con sitio, fecha y precio pagado', () => {
     ['Guisantes', 'congelador', 1, 1.3, ''], ['Lejía', 'hogar', 1, 0.95, '']]);
   igual(Math.round(m.totalCompra({ lines: compra }) * 100) / 100, 7.43);
 });
+prueba('la bolsa cuenta en Gastos y no entra en casa', () => {
+  const { casa, compra } = comprarTicket(NORMAL, [], undefined, { bolsas: 0.15 });
+  igual([casa.some((x) => /bolsa/i.test(x.name)), compra.at(-1), Math.round(m.totalCompra({ lines: compra }) * 100) / 100], [false, { name: 'Bolsa', qty: 1, price: 0.15 }, 7.58]);
+  const otraVez = m.unirCompra({ id: 'c', lines: [...compra, { name: 'Pilas', qty: 1, price: 2 }] }, { lines: compra });
+  igual([otraVez.lines.filter((l) => l.name === 'Bolsa').length, otraVez.lines.length], [1, compra.length + 1]);
+});
 prueba('a peso: entra 1, se cuentan 5 y el gasto sigue igual', () => {
   const { casa: [manzana], compra } = comprarTicket('1 | MANZANA | 2,40 | peso | Manzana | nevera');
   const cinco = m.contarPiezas(manzana, 4);

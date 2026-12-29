@@ -333,9 +333,10 @@ export function unidadesCompradas(c) {
  * Lo que cambia en casa al guardar un ticket ya revisado. Dos líneas pueden ser del mismo producto.
  * misma: la compra ya apuntada que este ticket completa; lo que entró con ella no se suma otra vez.
  * mismoEn(p, sitio): el mismo producto en otro sitio, si lo hay.
+ * bolsas: lo pagado por ellas; va a Gastos sin entrar en casa.
  * Devuelve { cambiados: Map de id a producto, compra: líneas para Gastos }.
  */
-export function entradaDeTicket(productos, lineas, { dia = hoy(), misma, mismoEn = () => undefined } = {}) {
+export function entradaDeTicket(productos, lineas, { dia = hoy(), misma, mismoEn = () => undefined, bolsas = 0 } = {}) {
   const cambiados = new Map();
   const compra = [];
   const creados = new Map(); // nombre y sitio -> id, por si un producto nuevo sale en dos líneas
@@ -383,6 +384,7 @@ export function entradaDeTicket(productos, lineas, { dia = hoy(), misma, mismoEn
       cambiados.set(x.id, { ...(cambiados.get(x.id) ?? x), name: enCasa, buySite: l.sitio, onList: false, ticked: false, listQty: 0 });
     }
   }
+  if (bolsas) compra.push({ name: 'Bolsa', qty: 1, price: centimos(bolsas) });
   for (const [id, { total, unidades }] of pagado) cambiados.set(id, { ...cambiados.get(id), price: centimos(total), priceUnits: unidades });
   // Se apuntaron más de las que dice el ticket: sobran en casa.
   for (const [id, n] of yaEnCasa) if (n > 0 && cambiados.has(id)) cambiados.set(id, gastar(cambiados.get(id), n));
@@ -393,7 +395,8 @@ export function entradaDeTicket(productos, lineas, { dia = hoy(), misma, mismoEn
 export function unirCompra(vieja, nueva) {
   const ids = new Set(nueva.lines.map((l) => l.productId));
   const conDescuento = nueva.lines.some((l) => l.discount);
-  const resto = vieja.lines.filter((l) => (l.discount ? !conDescuento : !l.productId || !ids.has(l.productId)));
+  const sueltas = new Set(nueva.lines.filter((l) => !l.productId).map((l) => comparable(l.name))); // la bolsa
+  const resto = vieja.lines.filter((l) => (l.discount ? !conDescuento : l.productId ? !ids.has(l.productId) : !sueltas.has(comparable(l.name))));
   const otroReparto = nueva.split || nueva.mine !== undefined;
   return { ...vieja, ...(otroReparto && { split: undefined, mine: undefined }), ...nueva, lines: [...nueva.lines, ...resto] };
 }

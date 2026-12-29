@@ -19,6 +19,7 @@ Reglas:
 - Fecha del envase: solo si hay una foto de ese envase y se lee la fecha de caducidad o de consumo preferente. Escríbela como AAAA-MM-DD. Si no hay foto o no se lee, deja la columna vacía. No la calcules ni la supongas.
 - Duda: si no lees bien algo, o no sabes a qué producto corresponde un envase, explícalo aquí en pocas palabras. Si está claro, déjala vacía. Si un envase no aparece en el ticket, no añadas una línea: dilo en la duda del producto más parecido.
 - Descuentos: si el ticket resta un descuento, oferta o cupón en una línea aparte, ponlo también en su propia línea, con cantidad 1 y el importe en negativo. Si el precio del producto ya sale rebajado, no lo repitas. No pongas resúmenes como «total ahorrado».
+- Si se ha pagado una bolsa, ponla también, así: 1 | BOLSA | 0,15
 - Aparte de la línea del total, ignora subtotales, IVA y cualquier otra línea que no sea un producto.
 - No inventes nada. Si falta un dato, deja su columna vacía. No te dejes ningún producto.
 

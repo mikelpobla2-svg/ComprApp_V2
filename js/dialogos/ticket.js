@@ -97,7 +97,7 @@ function revisar(leidas, extra) {
   let lineas = leidas.map((l) => proponer(l, dia())).sort((a, b) => !!b.dudas.length - !!a.dudas.length);
   const filas = h('div', { class: 'pila' });
   const activas = () => lineas.filter((l) => l.destino !== 'ignorar' && (!l.discount || lineaValida(l)));
-  const total = () => activas().reduce((t, l) => t + (l.price ?? 0) * l.qty, 0);
+  const total = () => activas().reduce((t, l) => t + (l.price ?? 0) * l.qty, extra.bolsas ?? 0);
   const reparto = camposReparto(total, {}, () => activas().every((l) => l.price !== undefined));
   const estado = pista();
   const avisos = h('div', { class: 'pila' });
@@ -113,7 +113,7 @@ function revisar(leidas, extra) {
   };
 
   function resumen() {
-    const suma = total() + (extra.bolsas ?? 0);
+    const suma = total();
     const dif = extra.total === undefined ? 0 : Math.round((suma - extra.total) * 100) / 100;
     avisos.replaceChildren(...[
       extra.total === undefined && 'La respuesta no trae el total del ticket. Puede que esté cortada: comprueba que no falta nada al final.',
@@ -203,6 +203,7 @@ function revisar(leidas, extra) {
       avisos,
       pista('Lo dudoso está arriba. Toca una línea para corregirla, o guarda tal cual.'),
       filas,
+      extra.bolsas > 0 && pista(`🛍️ Bolsa: ${euros(extra.bolsas)}. Cuenta en Gastos y no entra en casa.`),
       boton('', () => { const l = proponer(nuevoDescuento()); lineas.push(l); filas.append(fila(l)); resumen(); }, '💸 Añadir descuento'),
       zonaSobras,
       h('label', {}, 'Fecha de la compra', fecha),
@@ -226,7 +227,7 @@ function revisar(leidas, extra) {
       if (que === 'otra') misma = undefined;
     }
     const sobran = quitarSobras.checked ? sobras() : [];
-    const { cambiados, compra } = m.entradaDeTicket(articulos(), activas(), { dia: dia(), misma, mismoEn });
+    const { cambiados, compra } = m.entradaDeTicket(articulos(), activas(), { dia: dia(), misma, mismoEn, bolsas: extra.bolsas });
     const cambios = [
       ...[...cambiados.values()].map(guardarProducto),
       ...sobran.filter((p) => !cambiados.has(p.id)).map((p) => cambiarProducto(p.id, m.opQuitarDeLista(p))),

@@ -18,6 +18,7 @@ Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La
 - **Fechas orientativas** para todo lo de nevera y despensa, con su fiabilidad (alta, media, baja o confirmada). Congelador y hogar, sin fecha. Del congelador a la nevera, 1 día.
 - **Aprende** el nombre, el sitio y los días que se corrigen.
 - **A peso**: entra como 1, sin preguntar las piezas.
+- **Bolsa del súper**: cuenta en Gastos, para que coincida con el ticket, y no entra en casa.
 - **Precio**: es lo pagado en total por el producto. Cambiar las unidades de casa no lo toca, ni los gastos.
 
 Probado en el ordenador: pruebas automáticas y, en pantalla de tamaño móvil, tres tickets inventados (normal, dudoso y mal pegado) y una copia antigua inventada.

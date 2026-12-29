@@ -35,6 +35,7 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - **Lo que se aprende**: `typicalDays` con `typicalFor` (días propios y en qué sitio valen) y `buySite` (dónde se guarda al comprarlo). La fecha del envase vale solo para esa compra.
 - **Packs**: en la compra, `qty` y `price` son los del ticket y `units`, lo que trae cada uno (sin `units`, 1). En el producto, `quantity` son unidades sueltas. `packs` guarda, por nombre de ticket, cuántas trae: manda sobre lo que diga la IA.
 - **Precio del producto**: `price` es lo pagado en total la última vez y `priceUnits`, por cuántas unidades (sin él, 1: así valen los datos antiguos). Cambiar las unidades de casa no toca el precio ni los gastos. Para precios por unidad, `precioUd()`; para la lista, `importeEstimado()`.
+- **Bolsa del súper**: línea de la compra sin producto. Cuenta en Gastos y no entra en casa.
 - **Descuentos**: línea propia de la compra con `discount: true` y `price` negativo. Restan del total, no del precio de ningún producto.
 - **Peso** (`varies`): entra siempre como 1, sin preguntar ni mostrar los kilos. Las piezas se cuentan después en casa y conservan fecha y precio.
 - **Aviso de versión nueva**: se busca al abrir y al volver a la app, y se queda hasta tocar «Actualizar» o «Luego».
