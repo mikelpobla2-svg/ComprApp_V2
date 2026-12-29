@@ -170,6 +170,7 @@ button.enlace { justify-self: center; padding: 10px; font-size: .9rem; color: va
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px;
   max-width: 540px; margin: 0 auto; padding: 10px 14px;
   color: #fff; background: #1f2a30; border-radius: 16px; box-shadow: 0 8px 22px #0000005c; animation: subir .2s ease-out;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
 #app.con-barra ~ #mensaje { bottom: calc(166px + env(safe-area-inset-bottom)); }
 #mensaje button { padding: 8px 10px; font-size: .92rem; font-weight: 700; color: #8edbff; background: #ffffff14; border: 0; border-radius: 10px; }

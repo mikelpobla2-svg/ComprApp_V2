@@ -1,7 +1,7 @@
 // Arranque: carga los datos, dibuja la pantalla que toca y la mantiene al día.
 
 import { h, boton } from './util/dom.js';
-import { mensajeFijo, ventanaSinGuardar } from './util/dialogo.js';
+import { mensajeFijo, ocultarMensaje, ventanaSinGuardar } from './util/dialogo.js';
 import { articulos, alCambiar, cargar } from './datos/estado.js';
 import { caducanPronto, SITIOS } from './datos/modelo.js';
 import { protegerDatos } from './datos/copia.js';
@@ -149,6 +149,35 @@ window.addEventListener('hashchange', () => {
     const destino = PESTANAS[PESTANAS.indexOf(pantallaActual()) + (dx < 0 ? 1 : -1)];
     if (destino) ir(destino);
   }, { passive: true });
+}
+
+// Deslizar el mensaje de abajo a los lados para quitarlo. El de versión nueva vuelve: espera a sus botones.
+{
+  const caja = document.querySelector('#mensaje');
+  let origen = null;
+  const soltar = () => { origen = null; caja.style.transform = caja.style.opacity = ''; };
+  caja.addEventListener('pointerdown', (e) => { if (e.isPrimary) origen = e.clientX; });
+  caja.addEventListener('pointermove', (e) => {
+    if (origen === null || !e.isPrimary) return;
+    if (!e.buttons) return soltar();
+    const dx = e.clientX - origen;
+    // Capturar solo al arrastrar: si no, los botones no recibirían el toque.
+    if (!caja.hasPointerCapture(e.pointerId)) {
+      if (Math.abs(dx) < 10) return;
+      caja.setPointerCapture(e.pointerId);
+    }
+    caja.style.transform = `translateX(${dx}px)`;
+    caja.style.opacity = Math.max(0.2, 1 - Math.abs(dx) / 250);
+  });
+  caja.addEventListener('pointerup', (e) => {
+    if (!e.isPrimary) return;
+    const quitar = origen !== null && Math.abs(e.clientX - origen) >= 60;
+    soltar();
+    if (quitar) ocultarMensaje();
+  });
+  caja.addEventListener('pointercancel', soltar);
+  // Al capturar, el texto o botón tocado pierde su propia captura y ese evento también llega aquí.
+  caja.addEventListener('lostpointercapture', (e) => { if (e.target === caja) soltar(); });
 }
 
 // Si se deja abierta de un día para otro, las caducidades se recalculan al volver.
