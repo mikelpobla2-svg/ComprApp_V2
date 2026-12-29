@@ -14,7 +14,7 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - Al terminar y probar cada tarea, haz siempre un commit con un mensaje claro, sin que te lo pida.
 - Los cambios grandes o de prueba van en una rama aparte, nunca directamente en `main`.
 - Cuando diga «sube», haz push de la rama actual. No la pases a `main`.
-- **Un cambio no es una versión.** Los cambios se guardan (commit) y se suben para llevar el seguimiento, sin tocar `VERSION` ni `NOVEDADES` ni crear etiquetas. Se van apuntando en `ESTADO.md`, en «Pendiente de publicar».
+- **Un cambio no es una versión.** Cada cambio se guarda con su commit para llevar el seguimiento, y se sube a GitHub solo cuando diga «sube»; en ningún caso se toca `VERSION` ni `NOVEDADES`, ni se crean etiquetas. Los cambios se van apuntando en `ESTADO.md`, en «Pendiente de publicar».
 - **Solo «publica» crea una versión**, que reúne todos los cambios acumulados desde la anterior y sube un único punto (1.2 → 1.3), sean cuantos sean. Hasta entonces, no llamarlos «versión 1.X» en commits ni en conversación.
 - Cuando diga «publica», pásala a `main`, sube el número de versión con sus novedades, crea la etiqueta (v1.2, v1.3...) y súbelo todo, etiqueta incluida.
 - Nunca borres ni reescribas el historial, ni uses `push --force`.
