@@ -29,10 +29,14 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - **Rutas siempre relativas**: GitHub Pages sirve la app en una subcarpeta.
 - **Nevera y ComprApp comparten origen** (`usuario.github.io`). Por eso la base de datos se llama `comprapp`, las cachés empiezan por `comprapp-` y `sw.js` solo borra las suyas. Nunca escribir en la base `nevera`.
 - **Los campos de producto conservan los nombres de Nevera** (`quantity`, `lots`, `opened`…) para que sus copias se importen sin traducir.
-- **La IA va por copiar y pegar**: sin claves ni servidores. El formato del ticket es `cantidad | nombre | precio | unidades que trae | nombre claro`; las tres últimas columnas pueden faltar.
-- **Packs**: en la compra, `qty` y `price` son los del ticket y `units`, lo que trae cada uno (sin `units`, 1). En el producto, `quantity` y `price` son siempre por unidad. `packs` guarda, por nombre de ticket, cuántas trae: manda sobre lo que diga la IA.
+- **La IA va por copiar y pegar**: sin claves ni servidores. El formato del ticket es `cantidad | nombre | precio | unidades que trae | nombre claro | sitio | fecha del envase | duda`, más las líneas `FECHA | …` y `TOTAL | …`. Desde el precio, todo puede faltar: las respuestas antiguas siguen valiendo.
+- **Repaso del ticket**: lo dudoso arriba y Guardar siempre activo. Un producto solo parecido entra como nuevo y dudoso; nunca se une solo. La única pregunta es si la compra está repetida.
+- **Caducidades** (`js/datos/caducidades.js`): tabla revisada por el usuario; no cambiar los días sin preguntarle. Cuentan desde la compra. En el lote, `approx` es orientativa (nunca dice «caducado») y sin él, confirmada. En congelador y hogar no hay fecha; al descongelar, 1 día y fiabilidad baja (`rel`).
+- **Lo que se aprende**: `typicalDays` con `typicalFor` (días propios y en qué sitio valen) y `buySite` (dónde se guarda al comprarlo). La fecha del envase vale solo para esa compra.
+- **Packs**: en la compra, `qty` y `price` son los del ticket y `units`, lo que trae cada uno (sin `units`, 1). En el producto, `quantity` son unidades sueltas. `packs` guarda, por nombre de ticket, cuántas trae: manda sobre lo que diga la IA.
+- **Precio del producto**: `price` es lo pagado en total la última vez y `priceUnits`, por cuántas unidades (sin él, 1: así valen los datos antiguos). Cambiar las unidades de casa no toca el precio ni los gastos. Para precios por unidad, `precioUd()`; para la lista, `importeEstimado()`.
 - **Descuentos**: línea propia de la compra con `discount: true` y `price` negativo. Restan del total, no del precio de ningún producto.
-- **Peso**: el usuario decidió dejarlo como está. Las piezas a peso se cuentan con «Trae» (1 × 1,85 €, trae 3). Con `varies` en el producto («Cambia cada vez»), el ticket no propone número y obliga a ponerlo.
+- **Peso** (`varies`): entra siempre como 1, sin preguntar ni mostrar los kilos. Las piezas se cuentan después en casa y conservan fecha y precio.
 - **Aviso de versión nueva**: se busca al abrir y al volver a la app, y se queda hasta tocar «Actualizar» o «Luego».
 - **Corregir una compra no toca lo que hay en casa**, solo el gasto y, si el producto seguía con ese precio, su precio.
 - **Colores con `light-dark()`** en `css/base.css`. Necesita navegadores de mediados de 2024 en adelante.

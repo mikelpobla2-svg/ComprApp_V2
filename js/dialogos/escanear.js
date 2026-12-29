@@ -91,7 +91,7 @@ export async function anadirCodigo(leido) {
     const p = await elegirSitio('¿Dónde lo guardas?', todos);
     if (!p) return;
     const n = p.codes.find((c) => c.code === leido.code).qty;
-    await sumarUnidades(p, n, { caducidad: leido.expiry, precio: m.precioUnidad(leido.price, n) });
+    await sumarUnidades(p, n, { caducidad: leido.expiry, precio: leido.price });
     return;
   }
   mensaje('Producto nuevo: buscando su nombre…');
@@ -108,6 +108,6 @@ export async function anadirCodigo(leido) {
     name: ficha?.name ?? '', image: foto || undefined,
     quantity: ficha?.units ?? 1,
     codes: [{ code: leido.code, qty: ficha?.units ?? 1 }],
-    price: m.precioUnidad(leido.price, ficha?.units), expiry: leido.expiry,
+    price: leido.price, expiry: leido.expiry,
   });
 }

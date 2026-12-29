@@ -2,9 +2,10 @@
 
 import { h, boton, etiqueta, contador } from '../util/dom.js';
 import { ventana, elegir } from '../util/dialogo.js';
-import { corta, textoCaducidad, textoQuedan } from '../util/fechas.js';
+import { corta, textoQuedan } from '../util/fechas.js';
 import { euros } from '../util/texto.js';
 import { emojiDe } from '../datos/clasificar.js';
+import { textoLote } from '../datos/caducidades.js';
 import * as m from '../datos/modelo.js';
 import * as acciones from '../acciones.js';
 import { estaPlegado, plegar } from '../navegacion.js';
@@ -68,7 +69,7 @@ export function tarjeta(p, { conSitio = false } = {}) {
   const agotado = p.quantity === 0;
   const etiquetas = [
     conSitio && etiqueta(`${m.SITIOS[p.location].icono} ${m.SITIOS[p.location].nombre}`),
-    lote && etiqueta(textoCaducidad(lote.expiry, lote.approx), m.urgencia(lote.expiry)),
+    lote && etiqueta(textoLote(p, lote, m.DIAS_PRONTO), m.urgencia(lote.expiry)),
     siguiente && etiqueta(`+${lotes.filter((l) => l !== lote).reduce((t, l) => t + l.qty, 0)} el ${corta(siguiente.expiry)}`),
     p.opened.length > 0 && etiqueta(`📂 ${p.opened.length} abierto${p.opened.length === 1 ? '' : 's'}`),
     p.price !== undefined && etiqueta(euros(p.price)),

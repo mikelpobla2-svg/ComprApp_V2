@@ -6,9 +6,14 @@ import { avisar, mensaje } from '../util/dialogo.js';
 import { elegirFoto, fotoParaIA } from '../servicios/fotos.js';
 import { compartirFoto, puedeCompartirFoto, copiar, leerPortapapeles } from '../servicios/compartir.js';
 import { leerRespuesta } from '../servicios/ia.js';
+import { ajuste, ponerAjuste } from '../datos/estado.js';
 
-/** alLeer recibe las líneas entendidas. Devuelve el bloque listo para poner en una ventana. */
-export function pasoIA({ instrucciones, titulo, archivo, ejemplo, alLeer }) {
+/**
+ * alLeer recibe las líneas entendidas y lo demás que traía la respuesta (total, fecha y líneas raras).
+ * con: qué foto hay que adjuntar. recordar: ajuste donde se conserva lo pegado hasta que se guarde.
+ * Devuelve el bloque listo para poner en una ventana.
+ */
+export function pasoIA({ instrucciones, titulo, archivo, ejemplo, con, recordar, alLeer }) {
   let foto = null;
   const imagen = h('img', { class: 'foto-previa', alt: 'La foto elegida', hidden: true });
   const enviar = boton('primario', async () => {
@@ -35,27 +40,36 @@ export function pasoIA({ instrucciones, titulo, archivo, ejemplo, alLeer }) {
     imagen.hidden = enviar.hidden = false;
   }
 
-  const texto = h('textarea', { rows: 6, placeholder: ejemplo, 'aria-label': 'Respuesta de la IA' });
-  const aMano = h('details', {}, h('summary', {}, 'O pegarla / escribirla a mano'),
+  const guardado = recordar ? ajuste(recordar, '') : '';
+  const texto = h('textarea', { rows: 6, placeholder: ejemplo, value: guardado, 'aria-label': 'Respuesta de la IA' });
+  const aMano = h('details', { open: !!guardado }, h('summary', {}, 'O pegarla / escribirla a mano'),
     h('div', { class: 'pila' },
+      guardado && pista('Aquí sigue lo último que pegaste y no llegaste a guardar.'),
       texto,
-      boton('', () => entender(texto.value), 'Revisar'),
-      boton('', async () => mensaje((await copiar(instrucciones)) ? 'Instrucciones copiadas' : 'No he podido copiarlas'), '📋 Copiar solo las instrucciones')));
+      boton('', () => entender(texto.value), 'Revisar')));
 
   async function entender(respuesta) {
-    const lineas = leerRespuesta(respuesta);
-    if (lineas.length) return alLeer(lineas);
+    if (!respuesta.trim()) return avisar('No hay nada que leer. Copia la respuesta de la IA y vuelve a intentarlo.');
     texto.value = respuesta;
+    if (respuesta.includes(instrucciones.slice(0, 40))) return avisar('Eso es el texto que preparo yo para la IA, no su respuesta. Pégalo en su chat, copia lo que te conteste y vuelve aquí.');
+    if (recordar) await ponerAjuste(recordar, respuesta);
+    const extra = {};
+    const lineas = leerRespuesta(respuesta, extra);
+    if (lineas.length) return alLeer(lineas, extra);
     aMano.open = true;
-    return avisar(`No encuentro la lista en ese texto. Tiene que haber una línea por producto, así:\n\n${ejemplo}`);
+    return avisar(`No encuentro la lista en ese texto. Lo dejo en el cuadro para que no se pierda. Pídele a la IA que repita la lista con una línea por producto, así:\n\n${ejemplo}`);
   }
 
   return h('div', { class: 'pila' },
-    h('p', { class: 'paso' }, h('b', {}, '1'), 'Saca la foto y envíala a la IA'),
-    h('div', { class: 'dos' },
-      boton('', () => elegirYPreparar(true), '📸 Hacer foto'),
-      boton('', () => elegirYPreparar(false), '🖼️ Galería')),
-    imagen, enviar,
+    h('p', { class: 'paso' }, h('b', {}, '1'), 'Pídeselo a la IA'),
+    pista(`Copia este texto y pégalo en el chat de tu IA junto con ${con}.`),
+    boton('primario', async () => mensaje((await copiar(instrucciones)) ? 'Copiado. Pégalo en el chat de tu IA y adjunta la foto.' : 'No he podido copiarlo.'), '📋 Copiar'),
+    h('details', {}, h('summary', {}, 'O enviar la foto desde aquí'),
+      h('div', { class: 'pila' },
+        h('div', { class: 'dos' },
+          boton('', () => elegirYPreparar(true), '📸 Hacer foto'),
+          boton('', () => elegirYPreparar(false), '🖼️ Galería')),
+        imagen, enviar)),
     h('p', { class: 'paso' }, h('b', {}, '2'), 'Copia su respuesta y vuelve aquí'),
     boton('primario', async () => {
       const copiado = await leerPortapapeles();

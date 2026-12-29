@@ -15,7 +15,7 @@ import { pedirReparto } from '../dialogos/reparto.js';
 import { miniatura, tarjeta, seccion, vacio } from './piezas.js';
 
 const enLaLista = () => productos().filter(m.enLista).sort(porNombre);
-const importe = (lista) => lista.reduce((t, p) => t + (p.price ?? 0) * m.cantidadLista(p), 0);
+const importe = (lista) => lista.reduce((t, p) => t + m.importeEstimado(p, m.cantidadLista(p)), 0);
 
 /** El orden de los pasillos lo eliges en Opciones; los que falten van al final. */
 export function ordenPasillos() {
@@ -69,15 +69,17 @@ function editar(p) {
 function cantidadYPrecio(p) {
   const nombre = h('input', { value: p.name, 'aria-label': 'Nombre' });
   const cantidad = campoNumero({ valor: m.cantidadLista(p), min: 1, nombre: 'Cantidad' });
-  const precio = h('input', { inputMode: 'decimal', value: enCampo(p.price), placeholder: '0,00', oninput: () => precio.setCustomValidity(errorPrecio(precio.value)) });
+  const unidad = p.varies ? p.price : m.precioUd(p);
+  const precio = h('input', { inputMode: 'decimal', value: enCampo(unidad), placeholder: '0,00', oninput: () => precio.setCustomValidity(errorPrecio(precio.value)) });
   const guardar = () => {
     if (!camposBien(v.el)) return;
     v.cerrar();
+    const nuevo = precioDeCampo(precio.value, unidad);
     hacer([guardarProducto({
       ...p,
       name: (p.freeText && nombre.value.trim()) || p.name,
       listQty: cantidad.leer() || 1,
-      price: precioDeCampo(precio.value, p.price),
+      ...(nuevo !== unidad && { price: nuevo, priceUnits: undefined }),
     })]);
   };
   const v = ventana({
@@ -86,7 +88,7 @@ function cantidadYPrecio(p) {
       p.freeText && h('label', {}, 'Nombre', nombre),
       h('div', { class: 'dos' },
         h('div', { class: 'campo' }, h('span', {}, 'Cantidad'), cantidad.el),
-        h('label', {}, 'Precio por unidad (€)', precio)),
+        h('label', {}, p.varies ? 'Precio, a peso (€)' : 'Precio por unidad (€)', precio)),
       h('button', { hidden: true })),
     pie: [boton('', () => v.cerrar(), 'Cancelar'), boton('primario', guardar, 'Guardar')],
   });
@@ -100,7 +102,7 @@ function fila(p) {
       h('strong', {}, p.name),
       h('span', { class: 'etqs' },
         !p.freeText && etiqueta(`Tienes ${p.quantity}`, p.quantity ? '' : 'rojo'),
-        p.price !== undefined && etiqueta(euros(p.price * m.cantidadLista(p))))),
+        p.price !== undefined && etiqueta(euros(m.importeEstimado(p, m.cantidadLista(p)))))),
     contador(m.cantidadLista(p), (d) => acciones.cambiarCantidadLista(p, d), `de ${p.name}`),
     boton('quitar', () => acciones.quitarDeLista(p), h('span', { 'aria-label': `Quitar ${p.name} de la lista` }, '✕')));
 }
@@ -181,7 +183,7 @@ function filaGrande(p) {
       h('span', { class: 'nombre' }, p.name),
       n > 1 && h('b', {}, `×${n}`)),
     h('button', { type: 'button', class: 'compra-precio', 'aria-label': `Cambiar cantidad y precio de ${p.name}`, onclick: () => cantidadYPrecio(p) },
-      p.price === undefined ? '＋ €' : euros(p.price * n)));
+      p.price === undefined ? '＋ €' : euros(m.importeEstimado(p, n))));
 }
 
 export function compra() {

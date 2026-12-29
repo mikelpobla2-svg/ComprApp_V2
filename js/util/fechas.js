@@ -15,6 +15,9 @@ export function aFecha(texto) {
   return new Date(a, m - 1, d, 12);
 }
 
+/** ¿Es una fecha que existe? El 30 de febrero, no. */
+export const esFecha = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && aTexto(aFecha(x)) === x;
+
 export function sumarDias(dias, desde = hoy()) {
   const fecha = aFecha(desde);
   fecha.setDate(fecha.getDate() + dias);
@@ -46,14 +49,6 @@ export function moverMes(mes, n) {
   return aTexto(new Date(a, m - 1 + n, 1)).slice(0, 7);
 }
 
-export function textoCaducidad(fecha, aproximada = false) {
-  const d = diasHasta(fecha);
-  const extra = aproximada ? ' (aprox.)' : '';
-  if (d < 0) return `Caducado el ${corta(fecha)}${extra}`;
-  if (d === 0) return `Caduca hoy${extra}`;
-  if (d === 1) return `Caduca mañana${extra}`;
-  return `Caduca ${corta(fecha)}${extra}`;
-}
 
 export function textoQuedan(fecha) {
   const d = diasHasta(fecha);

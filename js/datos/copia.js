@@ -1,6 +1,6 @@
 // Copia de seguridad: exportar, importar y traer los datos de Nevera.
 
-import { hoy, diasHasta, aFecha, aTexto } from '../util/fechas.js';
+import { hoy, diasHasta, esFecha } from '../util/fechas.js';
 import { producto, SITIOS } from './modelo.js';
 import * as estado from './estado.js';
 
@@ -39,7 +39,6 @@ export function tocaCopia() {
 
 const esObjeto = (x) => x && typeof x === 'object' && typeof x.id === 'string';
 const lista = (x) => (Array.isArray(x) ? x : []);
-const esFecha = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && aTexto(aFecha(x)) === x; // el 30 de febrero no
 const conTexto = (x) => typeof x === 'string' && x.trim() !== '';
 const texto = (x) => (conTexto(x) ? x : undefined);
 /** Entero de 1 a 9999, o undefined. */
@@ -67,6 +66,9 @@ function leerProducto(p, deNevera) {
     openDays: cuantos(p.openDays),
     ideal: cuantos(p.ideal),
     price: precioValido(p.price),
+    priceUnits: cuantos(p.priceUnits),
+    typicalFor: SITIOS[p.typicalFor] ? p.typicalFor : undefined,
+    buySite: SITIOS[p.buySite] ? p.buySite : undefined,
     image: fotoValida(p.image) ? p.image : undefined,
     lots: lista(p.lots).filter((l) => cuantos(l?.qty) && esFecha(l.expiry)).map((l) => ({ ...l, qty: cuantos(l.qty) })),
     opened: lista(p.opened).filter((a) => a && esFecha(a.expiry) && esFecha(a.openedAt))

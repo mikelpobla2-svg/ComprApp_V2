@@ -119,6 +119,7 @@ function panelTirado() {
 /** Productos cuyo último precio es distinto del anterior. */
 function panelPrecios() {
   const cambios = articulos()
+    .filter((p) => !p.varies) // a peso, pagar más puede ser solo llevar más
     .map((p) => {
       const precios = m.historialPrecios(p, compras());
       const ultimo = precios.at(-1);

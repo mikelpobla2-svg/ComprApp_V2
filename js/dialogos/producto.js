@@ -3,8 +3,9 @@
 import { h, boton, campoNumero, selector, pista } from '../util/dom.js';
 import { ventana, avisar, confirmar, elegir, hacer } from '../util/dialogo.js';
 import { corta, sumarDias, textoQuedan } from '../util/fechas.js';
-import { aNumero, comparable, enCampo, enteroDe, errorPrecio, euros, parecidos, precioDeCampo, simple } from '../util/texto.js';
+import { comparable, enCampo, enteroDe, errorPrecio, euros, parecidos, precioDeCampo, simple } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
+import { diasQueDura, fiabilidad } from '../datos/caducidades.js';
 import { emojiDe, pasilloDe, PASILLOS, ORDEN_PASILLOS } from '../datos/clasificar.js';
 import { articulos, categorias, compras, guardarProducto } from '../datos/estado.js';
 import { sumarUnidades, eliminar } from '../acciones.js';
@@ -69,6 +70,7 @@ export function abrirFormulario(original, borrador = {}) {
   const similares = pista();
   const avatar = h('button', { type: 'button', class: 'avatar', 'aria-label': 'Cambiar la foto', onclick: cambiarFoto });
   function pintarNombre() {
+    pintarDias();
     avatar.replaceChildren(foto ? h('img', { src: foto, alt: '' }) : h('span', {}, emojiDe(nombre.value) ?? '🛒'), h('i', {}, '📷'));
     const lista = original ? [] : parecidos(nombre.value, articulos(), p.id).slice(0, 3);
     similares.hidden = !lista.length;
@@ -117,7 +119,7 @@ export function abrirFormulario(original, borrador = {}) {
 
   // ---------- Caducidad ----------
   const fechaNueva = h('input', { type: 'date', value: borrador.expiry ?? '' });
-  const diasTipicos = h('input', { type: 'number', min: '1', inputMode: 'numeric', value: p.typicalDays ?? '', placeholder: '–' });
+  const diasTipicos = h('input', { type: 'number', min: '1', inputMode: 'numeric', value: p.typicalDays && (p.typicalFor ?? p.location) === p.location ? p.typicalDays : '' });
   const diasAbierto = h('input', { type: 'number', min: '1', inputMode: 'numeric', value: p.openDays ?? '', placeholder: '–' });
   const zonaLotes = h('div', { class: 'pila' });
   const sinFecha = () => Math.max(0, (cantidad.leer() ?? 0) - abiertos.length - m.totalLotes(lotes));
@@ -132,10 +134,10 @@ export function abrirFormulario(original, borrador = {}) {
         h('div', { class: 'contador' },
           boton('', () => { l.qty--; pintarLotes(); }, '−'), h('span', {}, String(l.qty)),
           boton('', () => { if (sinFecha() > 0) l.qty++; pintarLotes(); }, '+')),
-        h('span', {}, l.approx ? 'aprox.' : 'el'),
-        h('input', { type: 'date', value: l.expiry, 'aria-label': 'Fecha de caducidad', onchange: (e) => { if (e.target.value) { l.expiry = e.target.value; l.approx = false; } pintarLotes(); } }))),
+        h('span', {}, l.approx ? `aprox. (${fiabilidad({ name: nombre.value, location: sitio }, l)})` : 'confirmada'),
+        h('input', { type: 'date', value: l.expiry, 'aria-label': 'Fecha de caducidad', onchange: (e) => { if (e.target.value) { l.expiry = e.target.value; l.approx = false; delete l.rel; } pintarLotes(); } }))),
       n > 1 && (lotes.length > 0 || fechaNueva.value) ? boton('enlace', () => {
-        lotes = m.sumarLote(lotes, { qty: 1, expiry: fechaNueva.value || sumarDias(7) });
+        lotes = m.sumarLote(lotes, { qty: 1, expiry: fechaNueva.value || sumarDias(7), ...(!fechaNueva.value && { approx: true }) });
         pintarLotes();
       }, '＋ Otra fecha para una parte') : '');
     textoFecha.textContent = lotes.length || original ? `Caducidad de las ${n} sin fecha` : 'Caducidad';
@@ -143,6 +145,8 @@ export function abrirFormulario(original, borrador = {}) {
   }
   fechaNueva.addEventListener('change', pintarLotes);
 
+  /** Lo que duraría según la tabla, por si no se escriben unos días propios. */
+  const pintarDias = () => { diasTipicos.placeholder = String(diasQueDura({ name: nombre.value, location: sitio }) ?? '–'); };
   function pintarSitio() {
     const sin = m.sinCaducidad(sitio);
     zonaCaducidad.hidden = sin;
@@ -152,18 +156,20 @@ export function abrirFormulario(original, borrador = {}) {
   }
 
   // ---------- Precio ----------
-  const precio = h('input', { inputMode: 'decimal', placeholder: '0,00', value: enCampo(p.price), oninput: () => precio.setCustomValidity(errorPrecio(precio.value)) });
+  // Es lo pagado en total por «cubre» unidades. Cambiar las que hay en casa no lo toca.
+  let cubre = p.priceUnits;
+  const precio = h('input', { inputMode: 'decimal', placeholder: '0,00', value: enCampo(p.price), oninput: () => { if (!original) cubre = undefined; precio.setCustomValidity(errorPrecio(precio.value)); } });
   const historial = original ? m.historialPrecios(p, compras()).slice(-5) : [];
 
-  /** Quien solo sabe lo que costó el pack lo escribe tal cual y lo reparte con este botón. */
-  const repartir = boton('enlace', () => {
-    const total = aNumero(precio.value);
-    if (total !== undefined) precio.value = enCampo(total / unidadesPack());
-  }, '');
+  /** Con un pack, dice por cuántas unidades es ese precio, sin cambiarlo. */
+  const repartir = boton('enlace', () => { cubre = unidadesPack(); pintarRepartir(); }, '');
+  const notaPrecio = pista();
   const unidadesPack = () => Math.max(1, ...codigos.map((c) => c.qty));
   function pintarRepartir() {
-    repartir.hidden = unidadesPack() < 2;
-    repartir.textContent = `Es el precio del pack: dividir entre ${unidadesPack()}`;
+    repartir.hidden = !original || unidadesPack() < 2 || cubre === unidadesPack();
+    repartir.textContent = `Es el precio del pack de ${unidadesPack()}`;
+    notaPrecio.hidden = !(cubre > 1);
+    notaPrecio.textContent = `Pagado por ${cubre} unidades.`;
   }
 
   /** En un producto nuevo, la cantidad sigue a lo que trae el código mientras no la cambies. */
@@ -218,10 +224,11 @@ export function abrirFormulario(original, borrador = {}) {
   function copiarDe(otro, ponerUnidades, code) {
     nombre.value = otro.name;
     precio.value = enCampo(otro.price);
+    cubre = otro.priceUnits;
     precio.setCustomValidity('');
     foto ??= otro.image;
     categoria ||= otro.category ?? '';
-    diasTipicos.value = otro.typicalDays ?? '';
+    diasTipicos.value = (otro.typicalFor ?? otro.location) === sitio ? otro.typicalDays ?? '' : '';
     diasAbierto.value = otro.openDays ?? '';
     esencial.checked = otro.essential;
     granel.checked = !!otro.bulk;
@@ -247,7 +254,8 @@ export function abrirFormulario(original, borrador = {}) {
     h('div', { class: 'campo' }, h('span', {}, 'Categoría (opcional)'), chips),
     h('div', { class: 'campo' }, h('span', {}, 'Cantidad'), cantidad.el),
     zonaCaducidad,
-    h('label', {}, 'Precio por unidad (€)', precio),
+    h('label', {}, 'Precio total pagado (€)', precio),
+    notaPrecio,
     repartir,
     historial.length > 1 && pista(`Últimos precios: ${historial.map((x) => `${euros(x.price)} (${corta(x.date)})`).join(' → ')}`),
     h('label', { class: 'linea-interruptor' }, h('span', {}, '⭐ Esencial', h('small', {}, 'Entra solo en la lista cuando queda poco')), esencial),
@@ -266,7 +274,7 @@ export function abrirFormulario(original, borrador = {}) {
         h('div', { class: 'dos' },
           h('label', {}, 'Días que suele durar', diasTipicos),
           h('label', {}, 'Días una vez abierto', diasAbierto)),
-        pista('Con «suele durar», las unidades sin fecha reciben una aproximada.'),
+        pista('Si no pones cuánto suele durar, se usa la tabla de la app. Lo que pongas tú se recuerda.'),
         h('label', { class: 'linea-interruptor' }, h('span', {}, '🍚 A granel', h('small', {}, 'Arroz, pasta… Hay, queda la mitad o se acaba')), granel),
         h('label', {}, 'Pasillo del súper', pasillo),
         original && boton('peligro', async () => { if (await eliminar(original)) v.cerrar(); }, 'Eliminar producto'))));
@@ -314,15 +322,25 @@ export function abrirFormulario(original, borrador = {}) {
     // Las unidades sin fecha toman la indicada o, si son nuevas, una aproximada.
     const tipicos = Math.floor(Number(diasTipicos.value)) || undefined;
     const libres = sinFecha();
+    const pagado = precioDeCampo(precio.value, p.price);
+    // En uno nuevo, el precio es por todo lo que entra; en uno que ya estaba, por lo mismo que antes.
+    const datos = { ...p, name: texto, price: pagado, priceUnits: pagado === undefined ? undefined : original || cubre ? cubre : total || undefined };
+    if (tipicos || (p.typicalFor ?? p.location) === p.location) Object.assign(datos, { typicalDays: tipicos, typicalFor: tipicos && sitio });
     if (libres > 0 && fechaNueva.value) lotes = m.sumarLote(lotes, { qty: libres, expiry: fechaNueva.value });
-    else if (libres > 0 && entran > 0 && tipicos) lotes = m.sumarLote(lotes, { qty: Math.min(libres, entran), expiry: sumarDias(tipicos), approx: true });
+    const otroSitio = original && sitio !== original.location;
+    if (otroSitio) lotes = m.cambiarSitio(m.producto({ ...datos, quantity: total, lots: lotes, opened: abiertos }), sitio).lots;
+    const quedan = Math.min(sinFecha(), entran);
+    if (quedan > 0 && !m.sinCaducidad(sitio)) {
+      // A peso, contar las piezas no es comprar más: siguen con la fecha que tenían.
+      const mismo = p.varies && m.primerLote({ lots: lotes });
+      lotes = m.sumarLote(lotes, mismo ? { ...mismo, qty: quedan } : { qty: quedan, expiry: sumarDias(diasQueDura({ ...datos, location: sitio })), approx: true });
+    }
 
     const nuevo = m.producto({
-      ...p,
-      name: texto, location: sitio, category: categoria || undefined, image: foto,
+      ...datos,
+      location: sitio, category: categoria || undefined, image: foto,
       quantity: total, min: minimo.leer() ?? 0, ideal: ideal.leer(),
-      essential: esencial.checked, bulk: granel.checked, price: precioDeCampo(precio.value, p.price),
-      typicalDays: tipicos, openDays: Math.floor(Number(diasAbierto.value)) || undefined,
+      essential: esencial.checked, bulk: granel.checked, openDays: Math.floor(Number(diasAbierto.value)) || undefined,
       section: pasillo.value || undefined,
       lots: lotes, opened: abiertos, codes: codigos, aliases: alias,
       skipList: entran > 0 ? false : p.skipList,

@@ -2,8 +2,9 @@
 
 import { h, boton, etiqueta, contador } from '../util/dom.js';
 import { mensaje, avisar } from '../util/dialogo.js';
-import { textoCaducidad, textoQuedan } from '../util/fechas.js';
+import { textoQuedan } from '../util/fechas.js';
 import { simple } from '../util/texto.js';
+import { textoLote } from '../datos/caducidades.js';
 import * as m from '../datos/modelo.js';
 import { articulos, ajuste, ponerAjuste } from '../datos/estado.js';
 import { comida, diasDe, porUrgencia, textoRecetas } from '../servicios/ia.js';
@@ -33,7 +34,7 @@ function fila(p) {
     miniatura(p),
     h('span', { class: 'info' }, h('strong', {}, p.name),
       h('span', { class: 'etqs' }, etiqueta(`${p.quantity} ud.`),
-        primera && etiqueta(primera.opened ? `📂 ${textoQuedan(primera.expiry)}` : textoCaducidad(primera.expiry, primera.approx), m.urgencia(primera.expiry)))));
+        primera && etiqueta(primera.opened ? `📂 ${textoQuedan(primera.expiry)}` : textoLote(p, primera, m.DIAS_PRONTO), m.urgencia(primera.expiry)))));
 }
 
 export function receta({ busqueda }) {

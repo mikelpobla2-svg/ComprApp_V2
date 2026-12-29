@@ -148,7 +148,7 @@ export function pintarInicio() {
   });
   $('hShopN').hidden = !pendientes.length;
   poner('hShopN', pendientes.length);
-  poner('hShopT', pendientes.length ? euros(pendientes.reduce((t, p) => t + (p.price ?? 0) * m.cantidadLista(p), 0)) : '\u00a0');
+  poner('hShopT', pendientes.length ? euros(pendientes.reduce((t, p) => t + m.importeEstimado(p, m.cantidadLista(p)), 0)) : '\u00a0');
   poner('hSpend', euros(gastoDelMes()));
 
   aviso.hidden = !tocaCopia();

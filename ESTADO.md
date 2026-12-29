@@ -8,11 +8,19 @@ Actualizado el 29-12-2026. Máximo una página.
 |---|---|---|
 | Publicada | 1.3 | Rama `main` y etiqueta `v1.3`, desde el 29-12-2026. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
 | Anteriores | 1.2 y 1.1 | Etiquetas `v1.2` y `v1.1` |
-| En curso | Sin número | Rama `desarrollo`, también en GitHub: de momento, igual que `main` |
+| En curso | Sin número | Rama `desarrollo`, con cambios que aún no están en GitHub |
 
 ## Pendiente de publicar
 
-Nada. Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.4.
+Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.4. **No publicar hasta que el usuario lo pruebe en el móvil.**
+
+- **Compra entera de una vez**: botón «Copiar» con el texto para la IA, y su respuesta trae productos, precios, sitio, fechas de envases, dudas y total. Un solo repaso, con lo dudoso arriba, y se guarda con un toque. Avisa si no cuadra el total o si falta algo. Lo pegado se conserva hasta guardar.
+- **Fechas orientativas** para todo lo de nevera y despensa, con su fiabilidad (alta, media, baja o confirmada). Congelador y hogar, sin fecha. Del congelador a la nevera, 1 día.
+- **Aprende** el nombre, el sitio y los días que se corrigen.
+- **A peso**: entra como 1, sin preguntar las piezas.
+- **Precio**: es lo pagado en total por el producto. Cambiar las unidades de casa no lo toca, ni los gastos.
+
+Probado en el ordenador: pruebas automáticas y, en pantalla de tamaño móvil, tres tickets inventados (normal, dudoso y mal pegado) y una copia antigua inventada.
 
 ## Hecho en la 1.3
 
@@ -35,7 +43,7 @@ Nada. Cada cambio se apunta aquí; el número de versión se pone solo al public
 ## Decisiones
 
 - **Diseño: sin elegir.** Hay 3 propuestas en `ComprApp\propuestas-diseno` (fuera de este repositorio): Casa 3D, Con peso y Madurez.
-- Los productos a peso se quedan como están.
+- Tabla de caducidades: aprobada por el usuario el 29-12-2026 (yogur, 14 días). Fuentes en `js/datos/caducidades.js`; son de Estados Unidos.
 - Descartado por ahora: repetir la compra habitual y presupuesto mensual.
 - Idea futura: usar un mini PC como servidor para compartir la casa, hacia mediados de enero de 2027. Hablar antes cómo se accede desde fuera de casa y las copias.
 - Las decisiones técnicas están en `CLAUDE.md`.
@@ -44,6 +52,6 @@ Nada. Cada cambio se apunta aquí; el número de versión se pone solo al public
 
 - Un móvil de verdad: sobre todo el botón Atrás de Android; también cámara, linterna, instalación, compartir y deslizar.
 - iPhone/Safari y Firefox.
-- Una IA real leyendo un ticket con el formato actual.
+- Una IA real leyendo un ticket de Mercadona o Alcampo, y fotos de envases, con el formato nuevo.
 - El lector propio de Android (`BarcodeDetector`) y los QR GS1 con cámara.
 - Una copia real de Nevera.

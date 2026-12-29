@@ -19,7 +19,7 @@ export function abrirVarios() {
       h('label', {}, 'Categoría (opcional)', categoria),
       h('datalist', { id: 'cats-varios' }, [...new Set(categorias().map((c) => c.name))].map((c) => h('option', { value: c }))),
       pasoIA({
-        instrucciones: PEDIR_LISTA, titulo: 'Productos de casa', archivo: 'productos.jpg', ejemplo: '2 | Pimentón dulce',
+        instrucciones: PEDIR_LISTA, titulo: 'Productos de casa', archivo: 'productos.jpg', con: 'la foto de los productos', ejemplo: '2 | Pimentón dulce',
         alLeer: (lineas) => { v.cerrar(); revisar(lineas.filter((l) => !l.discount).map((l) => ({ nombre: nombreBonito(l.name), n: l.qty })), sitio, categoria.value.trim()); },
       })),
   });
@@ -46,7 +46,7 @@ function revisar(lineas, sitio, categoria) {
       const base = [...cambiados.values()].find((p) => comparable(p.name) === comparable(l.nombre)) ?? existente(l);
       const p = base
         ? m.sumar(base, l.n)
-        : m.producto({ id: m.nuevoId(), name: l.nombre.trim(), location: sitio, quantity: l.n, min: l.n > 1 ? 1 : 0, category: categoria || undefined });
+        : m.sumar(m.producto({ id: m.nuevoId(), name: l.nombre.trim(), location: sitio, quantity: 0, min: l.n > 1 ? 1 : 0, category: categoria || undefined }), l.n);
       cambiados.set(p.id, p);
     }
     v.cerrar();

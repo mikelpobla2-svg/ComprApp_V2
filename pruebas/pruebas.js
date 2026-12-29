@@ -4,6 +4,9 @@ import * as m from '../js/datos/modelo.js';
 import { sumarDias, diasHasta, hoy, moverMes } from '../js/util/fechas.js';
 import { aNumero, limpiarNombre, parecidos, precioDeCampo } from '../js/util/texto.js';
 import { emojiDe, pasilloDe } from '../js/datos/clasificar.js';
+import { plazo, sitioHabitual, fiabilidad, textoLote } from '../js/datos/caducidades.js';
+import { proponer } from '../js/dialogos/ticket.js';
+import { PEDIR_TICKET } from '../js/servicios/instrucciones-ia.js';
 import { leerCodigo, unidadesDe, unidadesDeTicket } from '../js/servicios/codigos.js';
 import { leerRespuesta, textoRecetas } from '../js/servicios/ia.js';
 import { leerCopia } from '../js/datos/copia.js';
@@ -68,7 +71,7 @@ prueba('la lista propone lo que falta', () => {
 });
 prueba('comprar saca de la lista y suma', () => {
   const r = m.comprar(p({ onList: true, ticked: true, listQty: 3 }), 3, 1.2);
-  igual([r.quantity, r.onList, r.ticked, r.listQty, r.price], [3, false, false, 0, 1.2]);
+  igual([r.quantity, r.onList, r.ticked, r.listQty, r.price, r.priceUnits], [3, false, false, 0, 1.2, 3]);
 });
 prueba('reparto de una compra', () => {
   const c = { lines: [{ qty: 2, price: 5 }, { qty: 1 }] };
@@ -123,8 +126,8 @@ prueba('la copia conserva descuentos y packs', () => {
 
 prueba('lo que cambia cada vez no se recuerda al corregir ni se pierde al mover', () => {
   const manzana = p({ quantity: 3, price: 0.5, varies: true });
-  const r = m.corregirPrecio(manzana, { price: 1.5, units: 3 }, { price: 1.5, units: 5 }, 'manzana');
-  igual([r.packs, r.price], [undefined, 0.3]);
+  const r = m.corregirPrecio(manzana, { qty: 1, price: 1.5, units: 3 }, { qty: 1, price: 1.5, units: 5 }, 'manzana');
+  igual([r.packs, r.price, r.priceUnits], [undefined, 1.5, 5]);
   igual(m.gemelo(manzana, 'despensa').varies, true);
 });
 
@@ -142,12 +145,12 @@ prueba('corregir una compra arregla el precio del producto', () => {
   const antes = { name: 'CERV', qty: 9, price: 6 };
   const ahora = { name: 'CERV', qty: 1, price: 6, units: 9 };
   const r = m.corregirPrecio(p({ price: 6 }), antes, ahora, 'cerv');
-  igual([r.price, r.packs], [0.6667, { cerv: 9 }]);
+  igual([r.price, r.priceUnits, r.packs], [6, 9, { cerv: 9 }]);
   igual(m.corregirPrecio(p({ price: 0.5 }), antes, ahora, 'cerv').price, 0.5);
 });
 prueba('desempaquetar cuenta las unidades sueltas', () => {
   const r = m.desempaquetar(p({ quantity: 2, price: 6, min: 0, aliases: ['CERV'], lots: [lote(1, 5)], opened: [{ openedAt: hoy(), expiry: hoy() }] }), 9);
-  igual([r.quantity, r.price, r.lots, r.packs, r.min], [10, 0.6667, [lote(9, 5)], { cerv: 9 }, 1]);
+  igual([r.quantity, r.price, m.precioUd(r), r.lots, r.packs, r.min], [10, 6, 0.6667, [lote(9, 5)], { cerv: 9 }, 1]);
 });
 prueba('el historial compara precios por unidad', () => igual(
   m.historialPrecios(p(), [{ date: '2026-01-01', lines: [{ name: 'Leche', qty: 1, price: 6, units: 6 }] }]).map((x) => x.price), [1]));
@@ -190,7 +193,7 @@ prueba('volver a cerrar sin fecha guardada no inventa ninguna', () => {
   igual([r.quantity, r.opened, r.lots], [1, [], []]);
 });
 prueba('el total no es un producto, el yogur Total sí', () => igual(
-  leerRespuesta('1 | TOTAL COMPRA | 9\n1 | IVA 10% | 1\n1 | TARJETA VISA | 9\n1 | BOLSA | 0,10\n1 | TOTAL 0% FAGE | 1,20\n1 | TARJETA REGALO | 5\n1 | BOLSA ENSALADA | 1').map((l) => l.name),
+  leerRespuesta('1 | TOTAL COMPRA | 9\n1 | IVA 10% | 1\n1 | TARJETA VISA | 9\n1 | BOLSA PLASTICO | 0,10\n1 | TOTAL 0% FAGE | 1,20\n1 | TARJETA REGALO | 5\n1 | BOLSA ENSALADA | 1').map((l) => l.name),
   ['TOTAL 0% FAGE', 'TARJETA REGALO', 'BOLSA ENSALADA']));
 {
   const linea = (id, qty = 1, otros = {}) => ({ name: id, qty, price: 1, productId: id, ...otros });
@@ -211,6 +214,126 @@ prueba('una copia con datos raros se importa arreglada', () => {
   ], purchases: [{ id: 'c', date: '2026-12-01', mine: 'mucho', lines: [{ name: 'Pan', qty: -3, price: 2 }] }, { id: 'd', date: '2026-13-45', lines: [] }] });
   igual([c.productos.map((x) => [x.id, x.name, x.category, x.typicalDays, x.lots.length]), m.miParte(c.compras[0]), c.descartados],
     [[['a', 'Leche', undefined, undefined, 0], ['a-2', 'Pan', undefined, undefined, 0]], 2, 2]);
+});
+
+// ---------- Caducidades orientativas ----------
+const aprox = (qty, dias, otros = {}) => ({ qty, expiry: sumarDias(dias), approx: true, ...otros });
+
+prueba('la tabla de caducidades', () => igual(
+  [['Yogur de fresa', 'nevera'], ['Leche fresca', 'nevera'], ['Queso fresco', 'nevera'], ['Hummus', 'nevera'], ['Pechuga de pollo', 'nevera'], ['Huevos', 'nevera'], ['Manzanas', 'nevera'],
+    ['Leche entera', 'despensa'], ['Macarrones', 'despensa'], ['Tomate frito', 'despensa'], ['Tomate', 'nevera'], ['Zumo de naranja', 'despensa'], ['Galletas de chocolate', 'despensa'],
+    ['Atún en aceite', 'despensa'], ['Pan de molde', 'despensa'], ['Nueces', 'despensa'], ['Chorizo', 'nevera'], ['Hamburguesa de pollo', 'nevera'], ['Kiwi', 'nevera'], ['Xyz', 'nevera'], ['Xyz', 'despensa'],
+  ].map(([n, s]) => Object.values(plazo(n, s)).join(' ')),
+  ['14 baja', '7 baja', '7 baja', '7 baja', '1 baja', '21 baja', '28 media', '90 alta', '365 alta', '90 media', '2 media', '240 alta', '60 media',
+    '365 alta', '3 media', '30 media', '14 baja', '1 baja', '3 media', '3 baja', '14 baja']));
+prueba('congelador y hogar no tienen plazo', () => igual([plazo('Pollo', 'congelador'), plazo('Lejía', 'hogar')], [null, null]));
+prueba('sitio habitual de un producto', () => igual(['Yogur', 'Arroz', 'Lejía', 'Helado', 'Xyz'].map((n) => sitioHabitual(n) ?? null), ['nevera', 'despensa', 'hogar', 'congelador', null]));
+prueba('todo recibe fecha orientativa, desde el día de la compra', () => igual(
+  [m.sumar(p({ name: 'Yogur' }), 2, undefined, sumarDias(-4)).lots, m.sumar(p({ name: 'Yogur', typicalDays: 9 }), 1).lots], [[aprox(2, 10)], [aprox(1, 9)]]));
+prueba('lo que se lee en cada fecha', () => {
+  const dia = (n) => sumarDias(n).split('-').reverse().slice(0, 2).join('/');
+  igual([textoLote(p({ name: 'Pollo' }), aprox(1, 1)), textoLote(p({ name: 'Yogur' }), aprox(1, 9)), textoLote(p({ name: 'Yogur' }), aprox(1, -5)), textoLote(p(), lote(1, 9)), textoLote(p({ name: 'Uvas' }), aprox(1, 0))],
+    ['Aprox. mañana · fiabilidad baja: mira el envase', `Aprox. ${dia(9)} · fiabilidad baja`, `Aprox. ${dia(-5)} · fiabilidad baja: mira el envase`, `Caduca ${dia(9)} · confirmada`, 'Aprox. hoy · fiabilidad media']);
+});
+prueba('del congelador a la nevera: 1 día y fiabilidad baja', () => {
+  const enCongelador = m.sumar(p({ name: 'Arroz', location: 'congelador' }), 2);
+  igual(enCongelador.lots, []);
+  const { origen, destino } = m.mover(enCongelador, m.gemelo(enCongelador, 'nevera'), 1);
+  igual([origen.quantity, destino.lots, fiabilidad(destino, destino.lots[0])], [1, [aprox(1, 1, { rel: 'baja' })], 'baja']);
+  igual(m.cambiarSitio(enCongelador, 'nevera').lots, [aprox(2, 1, { rel: 'baja' })]);
+});
+prueba('ida y vuelta al congelador no recupera la fecha ni pierde los días aprendidos', () => {
+  const o = p({ name: 'Pollo', quantity: 1, typicalDays: 2, lots: [lote(1, 9)] });
+  const helado = m.mover(o, m.gemelo(o, 'congelador'), 1).destino;
+  const vuelta = m.mover(helado, m.gemelo(helado, 'nevera'), 1).destino;
+  igual([helado.lots, vuelta.lots, m.sumar({ ...vuelta, lots: [] }, 1).lots], [[], [aprox(1, 1, { rel: 'baja' })], [aprox(1, 2)]]);
+});
+prueba('lo ya guardado no cambia de fecha al cargarlo ni al moverlo', () => {
+  const o = p({ quantity: 3, lots: [lote(1, 4), aprox(1, 20)] });
+  igual([o.lots, m.cambiarSitio(o, 'despensa').lots], [[lote(1, 4), aprox(1, 20)], [lote(1, 4), aprox(1, 20)]]);
+});
+
+// ---------- Compra entera ----------
+/** De la respuesta de la IA a lo que entra en casa, con lo dudoso ya propuesto y sin tocar nada. */
+const comprarTicket = (texto, casa = [], cambiar = () => {}, datos = {}) => {
+  const lineas = leerRespuesta(texto).map((l) => proponer(l));
+  cambiar(lineas);
+  const r = m.entradaDeTicket(casa, lineas, datos);
+  return { ...r, lineas, casa: [...r.cambiados.values()] };
+};
+const NORMAL = 'FECHA | 2026-12-28\n2 | LECHE ENT 1L | 0,89 | 1 | Leche entera | despensa | |\n1 | YOG NAT 4X | 1,45 | 4 | Yogur natural | nevera | 2027-01-15 |\n1 | MANZANA GOLDEN | 2,40 | peso | Manzana | nevera | |\n1 | GUISANTES CONG | 1,30 | 1 | Guisantes | congelador | |\n1 | LEJIA | 0,95 | 1 | Lejía | hogar\n1 | BOLSA | 0,15\n1 | DTO | -0,45\nTOTAL | 7,58';
+
+prueba('ticket normal: columnas, total, fecha y bolsa', () => {
+  const extra = {};
+  const l = leerRespuesta(NORMAL, extra);
+  igual(extra, { raras: [], fecha: '2026-12-28', bolsas: 0.15, total: 7.58 });
+  igual(l[1], { qty: 1, name: 'YOG NAT 4X', price: 1.45, units: 4, clean: 'Yogur natural', sitio: 'nevera', caduca: '2027-01-15' });
+  igual(Math.round((m.totalCompra({ lines: l }) + extra.bolsas) * 100) / 100, extra.total);
+});
+prueba('ticket normal: todo entra con sitio, fecha y precio pagado', () => {
+  const { casa, compra } = comprarTicket(NORMAL, [], undefined, { dia: '2026-12-28' });
+  igual(casa.map((x) => [x.name, x.location, x.quantity, x.price, x.lots.map((l) => `${l.expiry}${l.approx ? '~' : ''}`).join()]), [
+    ['Leche entera', 'despensa', 2, 1.78, '2027-03-28~'], ['Yogur natural', 'nevera', 4, 1.45, '2027-01-15'], ['Manzana', 'nevera', 1, 2.4, '2027-01-25~'],
+    ['Guisantes', 'congelador', 1, 1.3, ''], ['Lejía', 'hogar', 1, 0.95, '']]);
+  igual(Math.round(m.totalCompra({ lines: compra }) * 100) / 100, 7.43);
+});
+prueba('a peso: entra 1, se cuentan 5 y el gasto sigue igual', () => {
+  const { casa: [manzana], compra } = comprarTicket('1 | MANZANA | 2,40 | peso | Manzana | nevera');
+  const cinco = m.contarPiezas(manzana, 4);
+  igual([manzana.quantity, cinco.quantity, cinco.price, m.totalCompra({ lines: compra }), m.importeEstimado(cinco, 5), cinco.lots], [1, 5, 2.4, 2.4, 2.4, [aprox(5, 28)]]);
+  igual(m.valorUnidad(cinco) * 5, 2.4);
+});
+prueba('los kilos no son la cantidad', () => igual(
+  ['0,850 | TOMATE | 1,90', '1,2 kg | PERA | 2,10', '1 | UVA | 3,00 | 0,5 kg'].flatMap((t) => leerRespuesta(t)).map((l) => [l.qty, l.price, l.peso]), [[1, 1.9, true], [1, 2.1, true], [1, 3, true]]));
+prueba('a peso no se propone un número recordado', () => {
+  const casa = [p({ name: 'Pera', packs: { pera: 3 }, quantity: 0 })];
+  igual(comprarTicket('1 | PERA | 2 | peso', casa, ([l]) => { l.destino = 'x'; l.trae = 1; }, {}).casa[0].quantity, 1);
+});
+prueba('ticket dudoso: avisa y no inventa', () => {
+  const l = leerRespuesta('1 | PECH POLLO | 5,20 | 1 | Pechuga | nevera | 31/02/2027 | precio borroso\n1 | XYZQ | | 1 | Xyzq\n1 | YOG | 1 | 1 | Yogur | nevera | 2020-01-01').map((x) => proponer(x));
+  igual(l.map((x) => x.dudas.length), [1, 2, 1]);
+  igual(l.map((x) => x.caduca ?? null), [null, null, null]);
+});
+prueba('fechas de envase escritas de varias formas', () => igual(
+  ['2027-01-15', '15/01/2027', '15.1.27', '02/2027'].map((f) => leerRespuesta(`1 | PAN | 1 | 1 | Pan | despensa | ${f}`)[0].caduca), ['2027-01-15', '2027-01-15', '2027-01-15', '2027-02-28']));
+prueba('texto mal pegado', () => {
+  const extra = {};
+  igual(leerRespuesta('Lo siento, no puedo ver la foto.', extra), []);
+  igual([leerRespuesta('', extra), leerRespuesta('TOTAL: 12,30 €', extra), extra.total], [[], [], 12.3]);
+  igual(leerRespuesta('1 | PAN | 1,00\n1 |\n2 | 33', extra).length, 1);
+  igual([extra.raras, extra.total ?? null], [['1 |', '2 | 33'], 12.3]);
+});
+prueba('el ejemplo del texto para la IA se entiende y cuadra', () => {
+  const extra = {};
+  const l = leerRespuesta(PEDIR_TICKET.split('Ejemplo:')[1], extra);
+  igual([l.length, Math.round(m.totalCompra({ lines: l }) * 100) / 100, extra.raras], [6, extra.total, []]);
+});
+prueba('aprende el nombre, el sitio y los días; la fecha del envase no', () => {
+  const uno = comprarTicket('1 | QSO LONCH | 2,00 | 1 | Queso | nevera | 2099-01-01', [], ([l]) => { l.enCasa = 'Queso en lonchas'; l.sitio = 'despensa'; l.dias = 11; l.caduca = sumarDias(40); }).casa[0];
+  igual([uno.name, uno.location, uno.buySite, uno.typicalDays, uno.lots], ['Queso en lonchas', 'despensa', 'despensa', 11, [lote(1, 40)]]);
+  const dos = m.comprar(uno, 1, 2);
+  igual([uno.aliases, dos.lots[0]], [['QSO LONCH'], aprox(1, 11)]);
+});
+prueba('corregir el sitio no mueve lo que ya había', () => {
+  const casa = [p({ name: 'Pan', location: 'despensa', quantity: 2, lots: [aprox(2, 1)], onList: true })];
+  const r = comprarTicket('1 | PAN | 1', casa, ([l]) => Object.assign(l, { destino: 'x', enCasa: 'Pan', sitio: 'congelador' }));
+  igual(r.casa.map((x) => [x.location, x.quantity, x.buySite, x.onList, x.lots.length]), [['despensa', 2, 'congelador', false, 1], ['congelador', 1, 'congelador', false, 0]]);
+});
+prueba('el ticket de una compra ya apuntada no suma dos veces y confirma la fecha', () => {
+  const casa = [m.sumar(p({ name: 'Yogur' }), 4)];
+  const misma = { lines: [{ name: 'Yogur', qty: 4, price: 0.4, productId: 'x' }] };
+  const r = comprarTicket(`1 | YOGUR | 1,60 | 4 | Yogur | nevera | ${sumarDias(20)}`, casa, ([l]) => Object.assign(l, { destino: 'x', enCasa: 'Yogur', sitio: 'nevera' }), { misma });
+  igual([r.casa[0].quantity, r.casa[0].lots, r.casa[0].price], [4, [lote(4, 20)], 1.6]);
+});
+prueba('una copia antigua conserva fechas y precios', () => {
+  const vieja = { app: 'comprapp', version: 1, products: [{ id: 'a', name: 'Leche', location: 'nevera', quantity: 5, price: 0.89, typicalDays: 7, varies: true,
+    lots: [{ qty: 2, expiry: '2026-12-31' }, { qty: 1, expiry: '2027-01-05', approx: true }] }, { id: 'b', name: 'Pollo', location: 'congelador', quantity: 1 }], purchases: [] };
+  const [leche, pollo] = leerCopia(vieja).productos;
+  igual([leche.quantity, leche.price, m.precioUd(leche), leche.typicalDays, leche.lots, pollo.lots], [5, 0.89, 0.89, 7, vieja.products[0].lots, []]);
+});
+prueba('la copia nueva conserva lo aprendido', () => {
+  const x = m.producto({ id: 'a', name: 'Pan', price: 2, priceUnits: 3, buySite: 'congelador', typicalDays: 4, typicalFor: 'despensa', quantity: 1, lots: [aprox(1, 1, { rel: 'baja' })] });
+  igual(leerCopia({ app: 'comprapp', products: [JSON.parse(JSON.stringify(x))] }).productos.map((y) => [y.priceUnits, y.buySite, y.typicalFor, y.lots[0].rel]), [[3, 'congelador', 'despensa', 'baja']]);
 });
 
 let mal = 0;

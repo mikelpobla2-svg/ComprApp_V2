@@ -88,6 +88,7 @@ dialog details > .pila { padding-bottom: 14px; }
 .linea-ticket.ignorada { opacity: .5; border-color: var(--muted); }
 .linea-ticket small { color: var(--green); font-weight: 600; }
 .linea-ticket small:empty { display: none; }
+.linea-ticket > summary { padding: 0; }
 .varios-fila { display: flex; gap: 6px; }
 .varios-fila input:nth-child(2) { flex: none; width: 62px; padding-inline: 6px; text-align: center; }
 .ficha { display: grid; gap: 6px; padding: 12px 14px; line-height: 1.42; background: var(--bg); border-radius: 15px; }

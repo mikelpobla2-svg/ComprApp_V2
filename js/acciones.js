@@ -28,9 +28,10 @@ async function ponerCaducidad(antes, n) {
   await hacer([guardarProducto(nuevo)], `${antes.name}: caduca el ${corta(fecha)}`);
 }
 
+/** precio es lo pagado por las n unidades. Sin él, el que tenía no cambia. */
 export function sumarUnidades(p, n = 1, { caducidad, precio } = {}) {
-  const nuevo = m.sumar(p, n, caducidad);
-  if (precio !== undefined) nuevo.price = precio;
+  const nuevo = caducidad || precio !== undefined ? m.sumar(p, n, caducidad) : m.contarPiezas(p, n);
+  if (precio !== undefined) Object.assign(nuevo, { price: precio, priceUnits: n });
   const conFecha = !m.sinCaducidad(p.location);
   const nota = caducidad && conFecha ? ` · caduca el ${corta(caducidad)}` : '';
   return hacer([guardarProducto(nuevo)], `+${n} ${p.name} · ahora ${nuevo.quantity}${nota}`, {
@@ -84,8 +85,8 @@ export async function tirar(p, unidad) {
     if (!(n > 0)) return;
   }
   const nuevo = unidad ? m.terminarAbierto(p, unidad) : m.gastar(p, n);
-  const baja = { id: m.nuevoId(), date: hoy(), productId: p.id, name: p.name, qty: n, price: p.price };
-  const valor = p.price ? ` · ${euros(p.price * n)}` : '';
+  const baja = { id: m.nuevoId(), date: hoy(), productId: p.id, name: p.name, qty: n, price: m.valorUnidad(p) };
+  const valor = p.price ? ` · ${euros(baja.price * n)}` : '';
   await hacer([guardarOBorrar(nuevo), guardar('bajas', baja)], `Tirado: ${n} ${p.name}${valor}`);
 }
 
@@ -103,10 +104,10 @@ export async function eliminar(p) {
 // ---------- Cambiar de sitio ----------
 
 export function ubicar(p, sitio) {
-  return hacer([guardarProducto(m.producto({ ...p, location: sitio, unplaced: false }))], `«${p.name}» → ${m.SITIOS[sitio].nombre}`);
+  return hacer([guardarProducto({ ...m.cambiarSitio(p, sitio), unplaced: false })], `«${p.name}» → ${m.SITIOS[sitio].nombre}`);
 }
 
-const mismoEn = (p, sitio) => articulos().find((x) => x.id !== p.id && x.location === sitio && !x.unplaced && m.esElMismo(x, p));
+export const mismoEn = (p, sitio) => articulos().find((x) => x.id !== p.id && x.location === sitio && !x.unplaced && m.esElMismo(x, p));
 
 export function moverUnidades(p, sitio, n) {
   const { origen, destino } = m.mover(p, mismoEn(p, sitio) ?? m.gemelo(p, sitio), n);
@@ -169,16 +170,20 @@ export function apuntarCompra(origen, lineas, { fecha = hoy(), ...datos } = {}) 
 }
 
 /** Lo escrito a mano en la lista pasa a ser un producto de casa, pendiente de ubicar. */
-function comprarTexto(p, n) {
-  return m.producto({ ...m.comprar(p, n), freeText: undefined, unplaced: true, pending: true, min: n > 1 ? 1 : 0 });
+function comprarTexto(p, n, precio, datos) {
+  return m.producto({ ...m.comprar(p, n, precio, datos), freeText: undefined, unplaced: true, pending: true, min: n > 1 ? 1 : 0 });
 }
 
 /** Todo lo tachado entra en casa y queda apuntado en Gastos. */
 export function guardarTachados(datos) {
   const lista = tachados();
-  const lineas = lista.map((p) => ({ name: p.name, qty: m.cantidadLista(p), price: p.price, productId: p.id }));
+  // A peso, el precio es el de todas las piezas juntas.
+  const lineas = lista.map((p) => ({ name: p.name, productId: p.id, ...(p.varies
+    ? { qty: 1, price: p.price, units: m.cantidadLista(p) }
+    : { qty: m.cantidadLista(p), price: m.precioUd(p) }) }));
   return hacer([
-    ...lista.map((p) => guardarProducto((p.freeText ? comprarTexto : m.comprar)(p, m.cantidadLista(p)))),
+    ...lista.map((p) => guardarProducto((p.freeText ? comprarTexto : m.comprar)(
+      p, m.cantidadLista(p), p.price === undefined ? undefined : m.importeEstimado(p, m.cantidadLista(p)), { desde: datos?.fecha }))),
     apuntarCompra('lista', lineas, datos),
   ], `Compra guardada: ${plural(lista.length, 'producto')}`);
 }
