@@ -8,7 +8,8 @@ Actualizado el 29-12-2026. Máximo una página.
 |---|---|---|
 | Publicada | 1.2 | Rama `main`, desde el 29-12-2026. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
 | Anterior | 1.1 | Etiqueta `v1.1` |
-| En curso | Ninguna | La rama `rediseno` está igual que `main` |
+| En curso | Sin número todavía | Rama `rediseno`: reglas nuevas en `CLAUDE.md`. `main` sigue en la 1.2 |
+| Pendiente | Etiqueta `v1.2` | No se creó al publicar la 1.2 |
 
 ## Hecho en la 1.2
 

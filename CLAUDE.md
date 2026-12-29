@@ -4,16 +4,25 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 
 ## Reglas del usuario
 
+- Sé crítico y objetivo. Si me equivoco, dilo y explica por qué. Sin halagos.
+- No inventes. Si no lo sabes o no lo has verificado, dilo.
+- Respuestas breves; extiéndete solo si hace falta.
+- Propón la solución óptima, no la primera que funcione.
+- Lee solo los archivos necesarios.
 - **Al empezar**, lee `ESTADO.md`.
 - **Al terminar cada tarea**, actualiza `ESTADO.md`. Que sea breve: una página como máximo.
-- **Cuando el usuario diga «sube»**, haz commit y push de la rama actual, sin volver a preguntar. Nunca subas nada ni lo pases a `main` sin que lo diga.
+- Al terminar y probar cada tarea, haz siempre un commit con un mensaje claro, sin que te lo pida.
+- Los cambios grandes o de prueba van en una rama aparte, nunca directamente en `main`.
+- Cuando diga «sube», haz push de la rama actual. No la pases a `main`.
+- Cuando diga «publica», pásala a `main`, sube el número de versión con sus novedades, crea la etiqueta (v1.2, v1.3...) y súbelo todo, etiqueta incluida.
+- Nunca borres ni reescribas el historial, ni uses `push --force`.
 - **Al escribir o cambiar código**, usa la skill `ponytail`.
 - **Para archivos o salidas largas que solo haya que consultar**, usa las herramientas de context-mode.
 - La carpeta de la app antigua (`../nevera-7k2q-main`) es la única copia: **solo lectura**.
 - El repositorio de GitHub lo crea el usuario.
 - Consultar antes de añadir algo que exija pagar, crear cuentas o enviar datos a un servidor.
 - Sin contraseñas, claves, datos personales ni copias de seguridad en el repositorio.
-- **Cada versión que vaya a subir**: `VERSION` un punto más y sus notas en `NOVEDADES` (`js/ayuda.js`), en lenguaje llano. Se enseñan una vez; tras «Entendido» no vuelven a salir.
+- **Cada versión que se publique**: `VERSION` un punto más y sus notas en `NOVEDADES` (`js/ayuda.js`), en lenguaje llano. Se enseñan una vez; tras «Entendido» no vuelven a salir.
 - En casa se cuentan unidades y los nombres no llevan «pack». El nombre del ticket sí puede llevarlo.
 - No pedirle que borre Nevera hasta que haya comprobado sus datos en ComprApp.
 
@@ -55,7 +64,7 @@ Deshacer en todo, tema claro/oscuro, lista por pasillos, modo compra, «Quiero t
 
 ## Estado (29-12-2026): 1.2 publicada
 
-Publicada en <https://mikelpobla2-svg.github.io/ComprApp_V2/>. El push se hace solo cuando el usuario dice «sube».
+Publicada en <https://mikelpobla2-svg.github.io/ComprApp_V2/>. Se publica solo cuando el usuario dice «publica».
 
 **Comprobado en la 1.2** (corrige los seis fallos graves de `INFORME-FALLOS.md` y añade «Volver a cerrar»)
 - En Chrome real, 26 pasos: salir con algo a medias (✕, Cancelar, Atrás, Escape), ticket repetido o de una compra ya apuntada, precios, fechas e importes imposibles, volver a cerrar.
