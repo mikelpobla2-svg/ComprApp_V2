@@ -6,9 +6,9 @@ Actualizado el 29-12-2026. Máximo una página.
 
 | | Versión | Dónde |
 |---|---|---|
-| Publicada | 1.4 | Rama `main` y etiqueta `v1.4`, desde el 29-12-2026. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
+| Publicada | 1.4 | Rama `main` y etiqueta `v1.4`, desde el 29-12-2026. Comprobado: la web sirve justo ese código. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
 | Anteriores | 1.3, 1.2 y 1.1 | Etiquetas `v1.3`, `v1.2` y `v1.1` |
-| En curso | Sin número | Rama `desarrollo`, también en GitHub: de momento, igual que `main` |
+| En curso | Sin número | Rama `desarrollo`, también en GitHub. Mismo código que `main`; solo cambia este archivo |
 
 ## Pendiente de publicar
 
@@ -23,7 +23,7 @@ Nada. Cada cambio se apunta aquí; el número de versión se pone solo al public
 - **Bolsa del súper**: cuenta en Gastos, para que coincida con el ticket, y no entra en casa.
 - **Precio**: es lo pagado en total por el producto. Cambiar las unidades de casa no lo toca, ni los gastos.
 
-Probado en el ordenador: pruebas automáticas y, en pantalla de tamaño móvil, tres tickets inventados (normal, dudoso y mal pegado) y una copia antigua inventada. Falta en un móvil y con una IA real.
+Probado en el ordenador: 81 pruebas automáticas y, en pantalla de tamaño móvil, tres tickets inventados (normal, dudoso y mal pegado) y una copia antigua inventada. Falta en un móvil y con una IA real.
 
 ## Hecho en la 1.3
 
@@ -41,7 +41,9 @@ Probado en el ordenador: pruebas automáticas y, en pantalla de tamaño móvil, 
 - Los fallos menos graves del informe, 8 correcciones:
   - Medios: cantidades disparatadas, fechas disparatadas, lista que no entiende cómo se escribe, respuestas de la IA con adornos, «Deshacer» que deshace de más, códigos que no son de producto.
   - Leves: el producto cambia mientras se edita, botones pequeños.
-- Probar en un móvil la 1.2, la 1.3 y la 1.4.
+  - La 1.4 ya quita las negritas de la respuesta de la IA; faltan las líneas numeradas.
+- Total negativo en un ticket (descuentos mayores que la compra): la 1.2 no dejaba guardarlo. Desde la 1.4 avisa, pero deja, porque «Guardar» está siempre activo. Decidir si se vuelve a impedir.
+- Probar en un móvil la 1.2, la 1.3 y la 1.4. En la 1.4, lo primero: ticket de Mercadona y de Alcampo con una IA real, fotos de envases, un ticket largo y ver si recuerda lo corregido.
 
 ## Decisiones
 
