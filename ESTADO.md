@@ -8,10 +8,12 @@ Actualizado el 29-12-2026. Máximo una página.
 |---|---|---|
 | Publicada | 1.2 | Rama `main`, desde el 29-12-2026. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
 | Anterior | 1.1 | Etiqueta `v1.1` |
-| En curso | 1.3 | Rama `rediseno`, hecha y sin publicar; número y novedades ya puestos |
+| En curso | Sin número | Rama `rediseno`: cambios acumulados, sin publicar |
 | Pendiente | Etiqueta `v1.2` | Creada en el ordenador, sin subir a GitHub |
 
-## Hecho en la 1.3
+## Pendiente de publicar
+
+Cada cambio se apunta aquí; el número de versión se pone solo al publicar. Excepción: el código ya dice 1.3, puesto antes de esta regla. Al publicar **será la 1.3, no la 1.4**, y hay que completar sus novedades con lo que se haya añadido.
 
 - El aviso de «Deshacer» se quita deslizándolo a los lados. El de versión nueva no: espera a sus botones. Probado en Chrome con toques simulados; falta en un móvil.
 
@@ -27,7 +29,7 @@ Actualizado el 29-12-2026. Máximo una página.
 - Los fallos menos graves del informe, 8 correcciones:
   - Medios: cantidades disparatadas, fechas disparatadas, lista que no entiende cómo se escribe, respuestas de la IA con adornos, «Deshacer» que deshace de más, códigos que no son de producto.
   - Leves: el producto cambia mientras se edita, botones pequeños.
-- Probar la 1.2 y la 1.3 en un móvil.
+- Probar en un móvil la 1.2 y lo pendiente de publicar.
 
 ## Decisiones
 

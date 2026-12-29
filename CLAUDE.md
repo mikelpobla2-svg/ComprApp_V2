@@ -14,6 +14,8 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - Al terminar y probar cada tarea, haz siempre un commit con un mensaje claro, sin que te lo pida.
 - Los cambios grandes o de prueba van en una rama aparte, nunca directamente en `main`.
 - Cuando diga «sube», haz push de la rama actual. No la pases a `main`.
+- **Un cambio no es una versión.** Los cambios se guardan (commit) y se suben para llevar el seguimiento, sin tocar `VERSION` ni `NOVEDADES` ni crear etiquetas. Se van apuntando en `ESTADO.md`, en «Pendiente de publicar».
+- **Solo «publica» crea una versión**, que reúne todos los cambios acumulados desde la anterior y sube un único punto (1.2 → 1.3), sean cuantos sean. Hasta entonces, no llamarlos «versión 1.X» en commits ni en conversación.
 - Cuando diga «publica», pásala a `main`, sube el número de versión con sus novedades, crea la etiqueta (v1.2, v1.3...) y súbelo todo, etiqueta incluida.
 - Nunca borres ni reescribas el historial, ni uses `push --force`.
 - **Al escribir o cambiar código**, usa la skill `ponytail`.
@@ -22,7 +24,7 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - El repositorio de GitHub lo crea el usuario.
 - Consultar antes de añadir algo que exija pagar, crear cuentas o enviar datos a un servidor.
 - Sin contraseñas, claves, datos personales ni copias de seguridad en el repositorio.
-- **Cada versión que se publique**: `VERSION` un punto más y sus notas en `NOVEDADES` (`js/ayuda.js`), en lenguaje llano. Se enseñan una vez; tras «Entendido» no vuelven a salir.
+- **Al publicar, nunca antes**: `VERSION` un punto más que la última publicada y sus notas en `NOVEDADES` (`js/ayuda.js`), en lenguaje llano. Se enseñan una vez; tras «Entendido» no vuelven a salir.
 - En casa se cuentan unidades y los nombres no llevan «pack». El nombre del ticket sí puede llevarlo.
 - No pedirle que borre Nevera hasta que haya comprobado sus datos en ComprApp.
 
