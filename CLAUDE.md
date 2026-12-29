@@ -53,7 +53,7 @@ Todo cambio de datos pasa por `aplicar()` o `hacer()`. Las fechas son textos `AA
 
 Deshacer en todo, tema claro/oscuro, lista por pasillos, modo compra, «Quiero tener», «Lo he tirado», importar tickets con varias líneas del mismo producto, copia de seguridad comprobada y reversible. Lo escrito a mano en la lista entra en casa al guardar la compra (en Nevera se perdía).
 
-## Estado (28-12-2026): 1.1 publicada; 1.2 en la rama `rediseno`, sin publicar
+## Estado (29-12-2026): 1.2 publicada
 
 Publicada en <https://mikelpobla2-svg.github.io/ComprApp_V2/>. El push se hace solo cuando el usuario dice «sube».
 

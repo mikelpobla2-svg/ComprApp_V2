@@ -6,8 +6,9 @@ Actualizado el 29-12-2026. Máximo una página.
 
 | | Versión | Dónde |
 |---|---|---|
-| Publicada | 1.1 | Rama `main`, etiqueta `v1.1`. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
-| En curso | 1.2 | Rama `rediseno`, subida a GitHub pero sin publicar (no está en `main`) |
+| Publicada | 1.2 | Rama `main`, desde el 29-12-2026. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
+| Anterior | 1.1 | Etiqueta `v1.1` |
+| En curso | Ninguna | La rama `rediseno` está igual que `main` |
 
 ## Hecho en la 1.2
 
@@ -21,7 +22,7 @@ Actualizado el 29-12-2026. Máximo una página.
 - Los fallos menos graves del informe, 8 correcciones:
   - Medios: cantidades disparatadas, fechas disparatadas, lista que no entiende cómo se escribe, respuestas de la IA con adornos, «Deshacer» que deshace de más, códigos que no son de producto.
   - Leves: el producto cambia mientras se edita, botones pequeños.
-- Probar la 1.2 en un móvil y publicarla.
+- Probar la 1.2 en un móvil.
 
 ## Decisiones
 
