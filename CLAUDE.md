@@ -4,8 +4,11 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 
 ## Reglas del usuario
 
+- **Al empezar**, lee `ESTADO.md`.
+- **Al terminar cada tarea**, actualiza `ESTADO.md`. Que sea breve: una página como máximo.
+- **Cuando el usuario diga «sube»**, haz commit y push de la rama actual, sin volver a preguntar. Nunca subas nada ni lo pases a `main` sin que lo diga.
 - La carpeta de la app antigua (`../nevera-7k2q-main`) es la única copia: **solo lectura**.
-- No subir ni publicar nada sin preguntar. El repositorio de GitHub lo crea el usuario.
+- El repositorio de GitHub lo crea el usuario.
 - Consultar antes de añadir algo que exija pagar, crear cuentas o enviar datos a un servidor.
 - Sin contraseñas, claves, datos personales ni copias de seguridad en el repositorio.
 - **Cada versión que vaya a subir**: `VERSION` un punto más y sus notas en `NOVEDADES` (`js/ayuda.js`), en lenguaje llano. Se enseñan una vez; tras «Entendido» no vuelven a salir.
@@ -50,7 +53,7 @@ Deshacer en todo, tema claro/oscuro, lista por pasillos, modo compra, «Quiero t
 
 ## Estado (28-12-2026): 1.1 publicada; 1.2 en la rama `rediseno`, sin subir
 
-Publicada en <https://mikelpobla2-svg.github.io/ComprApp_V2/>. El usuario hace `git push`.
+Publicada en <https://mikelpobla2-svg.github.io/ComprApp_V2/>. El push se hace solo cuando el usuario dice «sube».
 
 **Comprobado en la 1.2** (corrige los seis fallos graves de `INFORME-FALLOS.md` y añade «Volver a cerrar»)
 - En Chrome real, 26 pasos: salir con algo a medias (✕, Cancelar, Atrás, Escape), ticket repetido o de una compra ya apuntada, precios, fechas e importes imposibles, volver a cerrar.
