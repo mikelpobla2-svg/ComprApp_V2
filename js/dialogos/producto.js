@@ -1,8 +1,8 @@
 // Formulario para añadir o editar un producto.
 
-import { h, boton, campoNumero, selector, pista } from '../util/dom.js';
-import { ventana, avisar, confirmar, elegir, hacer } from '../util/dialogo.js';
-import { corta, sumarDias, textoQuedan } from '../util/fechas.js';
+import { h, boton, campoNumero, conAviso, selector, pista } from '../util/dom.js';
+import { ventana, avisar, camposBien, confirmar, elegir, hacer } from '../util/dialogo.js';
+import { corta, errorCaducidad, errorDias, sumarDias, textoQuedan } from '../util/fechas.js';
 import { comparable, enCampo, enteroDe, errorPrecio, euros, parecidos, precioDeCampo, simple } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { diasQueDura, fiabilidad } from '../datos/caducidades.js';
@@ -118,9 +118,10 @@ export function abrirFormulario(original, borrador = {}) {
   const granel = h('input', { type: 'checkbox', class: 'interruptor', checked: !!p.bulk });
 
   // ---------- Caducidad ----------
-  const fechaNueva = h('input', { type: 'date', value: borrador.expiry ?? '' });
-  const diasTipicos = h('input', { type: 'number', min: '1', inputMode: 'numeric', value: p.typicalDays && (p.typicalFor ?? p.location) === p.location ? p.typicalDays : '' });
-  const diasAbierto = h('input', { type: 'number', min: '1', inputMode: 'numeric', value: p.openDays ?? '', placeholder: '–' });
+  const fechaNueva = conAviso(h('input', { type: 'date', value: borrador.expiry ?? '' }), errorCaducidad);
+  const fechasDeAntes = new Set(p.lots.map((l) => l.expiry)); // las que ya estaban se respetan
+  const diasTipicos = conAviso(h('input', { type: 'number', min: '1', inputMode: 'numeric', value: p.typicalDays && (p.typicalFor ?? p.location) === p.location ? p.typicalDays : '' }), (x) => errorDias(x, p.typicalDays));
+  const diasAbierto = conAviso(h('input', { type: 'number', min: '1', inputMode: 'numeric', value: p.openDays ?? '', placeholder: '–' }), (x) => errorDias(x, p.openDays));
   const zonaLotes = h('div', { class: 'pila' });
   const sinFecha = () => Math.max(0, (cantidad.leer() ?? 0) - abiertos.length - m.totalLotes(lotes));
   const textoFecha = h('span');
@@ -135,7 +136,7 @@ export function abrirFormulario(original, borrador = {}) {
           boton('', () => { l.qty--; pintarLotes(); }, '−'), h('span', {}, String(l.qty)),
           boton('', () => { if (sinFecha() > 0) l.qty++; pintarLotes(); }, '+')),
         h('span', {}, l.approx ? `aprox. (${fiabilidad({ name: nombre.value, location: sitio }, l)})` : 'confirmada'),
-        h('input', { type: 'date', value: l.expiry, 'aria-label': 'Fecha de caducidad', onchange: (e) => { if (e.target.value) { l.expiry = e.target.value; l.approx = false; delete l.rel; } pintarLotes(); } }))),
+        conAviso(h('input', { type: 'date', value: l.expiry, 'aria-label': 'Fecha de caducidad', onchange: (e) => { if (e.target.value) { l.expiry = e.target.value; l.approx = false; delete l.rel; } pintarLotes(); } }), (x) => (fechasDeAntes.has(x) ? '' : errorCaducidad(x))))),
       n > 1 && (lotes.length > 0 || fechaNueva.value) ? boton('enlace', () => {
         lotes = m.sumarLote(lotes, { qty: 1, expiry: fechaNueva.value || sumarDias(7), ...(!fechaNueva.value && { approx: true }) });
         pintarLotes();
@@ -246,7 +247,7 @@ export function abrirFormulario(original, borrador = {}) {
 
   // ---------- Montaje ----------
   const zonaCaducidad = h('div', { class: 'pila' }, zonaLotes, h('label', {}, textoFecha, fechaNueva));
-  const formulario = h('form', { class: 'pila', id: 'form-producto', onsubmit: (e) => { e.preventDefault(); guardar(); } },
+  const formulario = h('form', { class: 'pila', id: 'form-producto', noValidate: true, onsubmit: (e) => { e.preventDefault(); guardar(); } },
     h('div', { class: 'identidad' }, avatar, nombre),
     h('datalist', { id: 'nombres' }, [...new Set(articulos().map((x) => x.name))].map((x) => h('option', { value: x }))),
     similares,
@@ -296,6 +297,7 @@ export function abrirFormulario(original, borrador = {}) {
   async function guardar() {
     const texto = nombre.value.trim();
     if (!texto) return nombre.focus();
+    if (!camposBien(v.el)) return undefined;
     if (codigo.value.trim()) {
       const leido = leerCodigo(codigo.value);
       if (!codigos.some((c) => c.code === leido.code)) codigos = [...codigos, { code: leido.code, qty: 1 }];

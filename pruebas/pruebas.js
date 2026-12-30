@@ -1,7 +1,7 @@
 // Pruebas de la lógica. Se abren en el navegador (/pruebas/) y no tocan tus datos.
 
 import * as m from '../js/datos/modelo.js';
-import { sumarDias, diasHasta, hoy, moverMes } from '../js/util/fechas.js';
+import { corta, errorCaducidad, errorDias, sumarDias, diasHasta, hoy, moverMes, textoQuedan } from '../js/util/fechas.js';
 import { aNumero, leerApuntes, limpiarNombre, mismoNombre, parecidos, precioDeCampo } from '../js/util/texto.js';
 import { emojiDe, pasilloDe } from '../js/datos/clasificar.js';
 import { plazo, sitioHabitual, fiabilidad, textoLote } from '../js/datos/caducidades.js';
@@ -352,6 +352,12 @@ prueba('apuntar varios, con decimales, palabras y cantidades', () => {
 prueba('el mismo nombre en singular o plural, pero no parecido', () => igual(
   [['Tomates', 'tomate'], ['Limón', 'limones'], ['pez', 'Peces'], ['Tomates cherry', 'tomate cherry'], ['Tomate frito', 'tomate'], ['Pan', 'Pana'], ['Leche 1 l', 'Leche 2 l']].map(([a, b]) => mismoNombre(a, b)),
   [true, true, true, true, false, false, false]));
+
+prueba('caducidades y duraciones con límite, y nunca NaN', () => {
+  igual([sumarDias(-1700), sumarDias(3600), '', '0001-01-01', '9999-12-31', sumarDias(-1900), '2027-02-30'].map((f) => !errorCaducidad(f)), [true, true, true, false, false, false, false]);
+  igual(['', '1', '3650', '0', '3651'].map((d) => !errorDias(d)), [true, true, true, false, false]);
+  igual([sumarDias(1e12) === sumarDias(3650), corta('NaN-NaN-NaN'), textoQuedan('NaN-NaN-NaN')], [true, 'fecha desconocida', 'Fecha desconocida']);
+});
 
 let mal = 0;
 const lista = document.querySelector('#lista');

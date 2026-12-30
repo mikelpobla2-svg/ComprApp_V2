@@ -1,6 +1,6 @@
 // Ventanas, preguntas y avisos con el estilo de la app.
 
-import { h, boton } from './dom.js';
+import { h, boton, conAviso } from './dom.js';
 import { aplicar } from '../datos/estado.js';
 
 /**
@@ -55,6 +55,7 @@ export const ventanaSinGuardar = () => [...document.querySelectorAll('dialog[ope
 export const camposBien = (el) => [...el.querySelectorAll('input')]
   .filter((i) => !i.closest('[hidden], .ignorada'))
   .every((i) => {
+    i.revisar?.();
     if (!i.checkValidity()) i.closest('details')?.setAttribute('open', '');
     return i.reportValidity();
   });
@@ -82,16 +83,17 @@ export async function avisar(texto, titulo = 'Aviso') {
   await v.cerrado;
 }
 
-/** Pide un texto. Devuelve null si se cancela. */
-export async function preguntar(titulo, { valor = '', ayuda, modo = 'text', tipo = 'text', aceptar = 'Guardar' } = {}) {
-  const entrada = h('input', { type: tipo, value: valor, inputMode: modo, 'aria-label': titulo, autocomplete: 'off' });
+/** Pide un texto. error(texto): aviso si no vale; entonces la ventana sigue abierta. Devuelve null si se cancela. */
+export async function preguntar(titulo, { valor = '', ayuda, modo = 'text', tipo = 'text', aceptar = 'Guardar', error = () => '' } = {}) {
+  const entrada = conAviso(h('input', { type: tipo, value: valor, inputMode: modo, 'aria-label': titulo, autocomplete: 'off' }), (x) => error(x.trim()));
+  const listo = () => { if (camposBien(v.el)) v.cerrar(entrada.value.trim()); };
   const v = ventana({
     titulo, clase: 'pequena',
-    cuerpo: h('form', { class: 'pila', onsubmit: (e) => { e.preventDefault(); v.cerrar(entrada.value.trim()); } },
+    cuerpo: h('form', { class: 'pila', noValidate: true, onsubmit: (e) => { e.preventDefault(); listo(); } },
       entrada, ayuda && h('p', { class: 'pista' }, ayuda), h('button', { hidden: true })),
     pie: [
       boton('', () => v.cerrar(), 'Cancelar'),
-      boton('primario', () => v.cerrar(entrada.value.trim()), aceptar),
+      boton('primario', listo, aceptar),
     ],
   });
   entrada.focus();

@@ -1,8 +1,8 @@
 // Importar un ticket: cada línea se une a un producto (o crea uno nuevo) y se guarda todo de una vez.
 
-import { h, boton, pista } from '../util/dom.js';
+import { h, boton, conAviso, pista } from '../util/dom.js';
 import { ventana, camposBien, elegir, hacer } from '../util/dialogo.js';
-import { hoy, larga, sumarDias } from '../util/fechas.js';
+import { errorCaducidad, errorDias, hoy, larga, sumarDias } from '../util/fechas.js';
 import { comparable, euros, limpiarNombre, nombreBonito, parecidos, plural, porNombre } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { diasQueDura, sitioHabitual, textoLote } from '../datos/caducidades.js';
@@ -73,7 +73,7 @@ export function proponer(linea, dia = hoy()) {
     trae: recordado ?? (linea.units > 1 ? linea.units : unidadesDeTicket(linea.name) ?? delCodigo),
     destino: elegido?.id ?? 'nuevo',
   });
-  const fechaMala = l.caduca && (l.caduca < dia || l.caduca > sumarDias(3650, dia));
+  const fechaMala = l.caduca && (l.caduca < dia || errorCaducidad(l.caduca));
   l.dudas = [
     l.duda && `Dudoso: ${l.duda}`,
     fechaMala && 'La fecha leída del envase no parece buena: he puesto la aproximada',
@@ -137,8 +137,8 @@ function revisar(leidas, extra) {
     const titulo = h('strong');
     const detalle = h('small');
     const cabecera = h('summary', {}, h('span', {}, titulo, detalle));
-    const fechaReal = h('input', { type: 'date', value: l.caduca ?? '', onchange: (e) => { l.caduca = e.target.value || undefined; alCambiar(); } });
-    const dias = h('input', { type: 'number', min: '1', max: '9999', inputMode: 'numeric', oninput: (e) => { l.dias = Math.floor(Number(e.target.value)) || null; alCambiar(); } });
+    const fechaReal = conAviso(h('input', { type: 'date', value: l.caduca ?? '', onchange: (e) => { l.caduca = e.target.value || undefined; alCambiar(); } }), errorCaducidad);
+    const dias = conAviso(h('input', { type: 'number', min: '1', inputMode: 'numeric', oninput: (e) => { l.dias = Math.floor(Number(e.target.value)) || null; alCambiar(); } }), (x) => errorDias(x));
     const caducidad = h('div', { class: 'dos' }, h('label', {}, 'Suele durar (días)', dias), h('label', {}, 'Fecha del envase', fechaReal));
 
     /** Pone al día lo que se lee, sin tocar las casillas en las que se escribe. */

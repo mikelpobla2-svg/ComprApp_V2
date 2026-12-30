@@ -1,6 +1,6 @@
 // Lo que se puede hacer con un producto. Cada acción guarda, avisa y se puede deshacer.
 
-import { hoy, corta, textoQuedan } from './util/fechas.js';
+import { hoy, corta, errorCaducidad, errorDias, textoQuedan } from './util/fechas.js';
 import { euros, mismoNombre, plural, simple } from './util/texto.js';
 import { hacer, preguntar, confirmar } from './util/dialogo.js';
 import * as m from './datos/modelo.js';
@@ -14,8 +14,7 @@ const guardarOBorrar = (p) => cambiarProducto(p.id, p.ephemeral && p.quantity ==
 // ---------- Entrar y salir de casa ----------
 
 export async function pedirFecha(titulo = 'Caducidad') {
-  const fecha = await preguntar(titulo, { tipo: 'date' });
-  return /^\d{4}-\d{2}-\d{2}$/.test(fecha ?? '') ? fecha : null;
+  return (await preguntar(titulo, { tipo: 'date', error: errorCaducidad })) || null;
 }
 
 async function ponerCaducidad(antes, n) {
@@ -57,10 +56,10 @@ export async function abrirUnidad(p) {
   let dias = p.openDays;
   if (!dias) {
     const r = await preguntar(`¿Cuántos días dura abierto?`, {
-      modo: 'numeric', tipo: 'number', valor: '4', ayuda: `Se recordará para «${p.name}». Puedes cambiarlo al editarlo.`,
+      modo: 'numeric', tipo: 'number', valor: '4', ayuda: `Se recordará para «${p.name}». Puedes cambiarlo al editarlo.`, error: (x) => errorDias(x || '0'),
     });
-    dias = Math.floor(Number(r));
-    if (!(dias > 0)) return;
+    if (r === null) return;
+    dias = Number(r);
   }
   const nuevo = m.abrir(p, dias);
   const fecha = nuevo.opened.at(-1).expiry;

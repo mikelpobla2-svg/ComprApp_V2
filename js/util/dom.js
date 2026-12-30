@@ -28,6 +28,17 @@ export function deMarcado(html) {
 export const pista = (...hijos) => h('p', { class: 'pista' }, ...hijos);
 export const etiqueta = (texto, tono = '') => h('span', { class: `etq ${tono}`.trim() }, texto);
 
+/**
+ * Señala la casilla mientras error(texto) devuelva un aviso, sin tocar lo escrito.
+ * revisar() lo vuelve a mirar: hace falta si el valor se pone desde el código.
+ */
+export function conAviso(entrada, error) {
+  entrada.revisar = () => entrada.setCustomValidity(error(entrada.value));
+  entrada.addEventListener('input', entrada.revisar);
+  entrada.revisar();
+  return entrada;
+}
+
 /** Botones − n + . alCambiar recibe -1 o +1. */
 export function contador(valor, alCambiar, nombre = '') {
   return h('div', { class: 'contador' },
