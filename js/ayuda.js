@@ -1,9 +1,22 @@
 // Textos de ayuda y versión. En cada publicación: sube VERSION un punto (1.1 -> 1.2) y
 // añade arriba una entrada a NOVEDADES. La app la enseña una vez, hasta pulsar «Entendido».
 
-export const VERSION = '1.4';
+export const VERSION = '1.5';
 
 export const NOVEDADES = [
+  {
+    version: '1.5',
+    titulo: 'Versión 1.5 · 30 dic 2026',
+    texto: 'La app te entiende mejor y lee la caducidad de los QR.',
+    puntos: [
+      '✍️ En la lista puedes apuntar varias cosas separadas por comas: «leche, pan, dos tomates». Si escribes «tomate» y ya tienes «Tomates», usa el que hay.',
+      '📭 «Se ha acabado» va por secciones, en el mismo orden que «Por comprar».',
+      '📷 Si el QR del envase trae la caducidad, se apunta sola. Si el QR es solo una web, te avisa y no lo guarda.',
+      '🔢 A mano también valen los códigos propios de una tienda.',
+      '🧾 Entiende mejor la respuesta de la IA. Lo que no entiende te lo enseña en el repaso.',
+      '✋ Avisa si una cantidad, un precio o una fecha no pueden ser, sin borrar lo que has escrito. Máximo, 999 unidades y 1000 € por producto.',
+    ],
+  },
   {
     version: '1.4',
     titulo: 'Versión 1.4 · 29 dic 2026',
