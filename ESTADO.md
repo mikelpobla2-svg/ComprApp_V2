@@ -6,17 +6,19 @@ Actualizado el 30-12-2026. Máximo una página.
 
 | | Versión | Dónde |
 |---|---|---|
-| Publicada | 1.5 | Rama `main` y etiqueta `v1.5`, desde el 30-12-2026. Comprobado: la web sirve justo ese código. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
-| Anteriores | 1.4, 1.3, 1.2 y 1.1 | Etiquetas `v1.4`, `v1.3`, `v1.2` y `v1.1` |
-| En curso | Sin número | Rama `fase-3-guardado`, solo en este ordenador, creada desde `desarrollo`. `desarrollo` no tiene cambios de la app sin publicar |
+| Publicada | 1.6 | Rama `main` y etiqueta `v1.6`, desde el 30-12-2026. Comprobado: la web sirve justo ese código. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
+| Anteriores | 1.5, 1.4, 1.3, 1.2 y 1.1 | Etiquetas `v1.5` (punto de vuelta antes de compartir la casa), `v1.4`, `v1.3`, `v1.2` y `v1.1` |
+| En curso | Sin número | Rama `desarrollo`, también en GitHub. Ahora no tiene cambios de la app sin publicar. Subirla no cambia la app publicada, que sale de `main` |
 
 ## Pendiente de publicar
 
-- **Un cambio no pisa a otro y «Deshacer» deshace solo lo suyo** (fallos 11 y 13), en `fase-3-guardado`. Falta que el usuario la pruebe y decida si pasa a `desarrollo`. En el uso normal no se nota.
+Nada. Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.7.
 
-Probado en el ordenador: 95 pruebas automáticas, dos ventanas de verdad, fallo a mitad de un ticket, y la copia real de ida y vuelta con la 1.5 (98 productos, 53 fotos, 3 compras; idéntica). Falta en un móvil.
+## Hecho en la 1.6
 
-Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.6.
+- **Un cambio no pisa a otro y «Deshacer» deshace solo lo suyo** (fallos 11 y 13). Es la fase 3: solo local, sin internet ni cuentas.
+
+Probado en el ordenador: 95 pruebas automáticas, dos ventanas de verdad, fallo a mitad de un ticket, y la copia real de ida y vuelta con la 1.5 (98 productos, 53 fotos, 3 compras; idéntica). El usuario la ha probado y va bien.
 
 ## Hecho en la 1.5
 
@@ -50,7 +52,7 @@ Probado en el ordenador: 81 pruebas automáticas y, en pantalla de tamaño móvi
 - Del informe de fallos queda, por decisión del usuario, el 14 (botones pequeños).
 - Total negativo en un ticket (descuentos mayores que la compra): la 1.2 no dejaba guardarlo. Desde la 1.4 avisa, pero deja, porque «Guardar» está siempre activo. Decidir si se vuelve a impedir.
 - **Probar en el móvil un QR real con caducidad**: hasta ahora, solo QR inventados con una cámara simulada.
-- Probar en un móvil el resto de la 1.5, y la 1.2, la 1.3 y la 1.4. En la 1.4, lo primero: ticket de Mercadona y de Alcampo con una IA real, fotos de envases, un ticket largo y ver si recuerda lo corregido.
+- Probar en un móvil la 1.6, el resto de la 1.5, y la 1.2, la 1.3 y la 1.4. En la 1.4, lo primero: ticket de Mercadona y de Alcampo con una IA real, fotos de envases, un ticket largo y ver si recuerda lo corregido.
 
 ## Decisiones
 
