@@ -1,5 +1,5 @@
 // Generado por herramientas/preparar.ps1. No editar a mano.
-self.HUELLA = '41592e9268c7';
+self.HUELLA = 'adca5624f84a';
 self.ARCHIVOS = [
   './',
   './css/base.css',

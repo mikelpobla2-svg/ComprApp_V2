@@ -19,6 +19,10 @@ export const SITIOS = {
 };
 export const ORDEN_SITIOS = Object.keys(SITIOS);
 
+/** Lo máximo de un producto. Lo guardado de antes que se pase se respeta. */
+export const MAX_UNIDADES = 999;
+export const MAX_PRECIO = 1000;
+
 /** "Caduca pronto" = en estos días o menos. */
 export const DIAS_PRONTO = 3;
 export const DIAS_SEMANA = 7;

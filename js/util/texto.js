@@ -19,6 +19,31 @@ const sinTildes = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036
 /** Para buscar: sin tildes ni mayúsculas. */
 export const simple = (s) => sinTildes(s ?? '').trim();
 
+/** ¿El mismo nombre? Solo puede cambiar el singular o plural, las mayúsculas o las tildes. */
+export function mismoNombre(a, b) {
+  const [x, y] = [a, b].map((s) => simple(s).split(/\s+/));
+  const esPlural = (s, p) => s.length > 2 && (p === `${s}s` || (/[^aeiou]$/.test(s) && p === `${s.replace(/z$/, 'c')}es`));
+  return x.length === y.length && x.every((s, i) => s === y[i] || esPlural(s, y[i]) || esPlural(y[i], s));
+}
+
+const NUMEROS = { 'media docena de': 6, 'una docena de': 12, un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20 };
+// «100 g de jamón» o «un poco de sal» no son 100 ni 1 unidades: se quedan como están.
+const CON_NUMERO = new RegExp(`^(?:(\\d+)\\s*x?|(${Object.keys(NUMEROS).join('|')}))\\s+(?!(?:g|gr|kg|mg|ml|cl|l|gramos?|kilos?|litros?|poco|poquito)(?![a-zñáéíóú]))(.+)$`, 'i');
+/** Una coma entre dos cifras es un decimal, no separa. */
+export const COMA = /,(?!\d)|(?<!\d),/;
+
+/**
+ * Lo escrito para la lista: '3 tomates, pan' -> [{ name: 'tomates', qty: 3 }, { name: 'pan' }].
+ * conocido(nombre): si ya hay un producto que se llama justo así, con sus números y sus comas.
+ */
+export function leerApuntes(texto, conocido = () => false) {
+  if (conocido(texto)) return [{ name: texto.trim() }];
+  return texto.split(COMA).map((t) => t.trim()).filter(Boolean).map((t) => {
+    const [, cifras, palabra, name] = (!conocido(t) && t.match(CON_NUMERO)) || [];
+    return name ? { name, qty: cifras ? Number(cifras) : NUMEROS[palabra.toLowerCase()] } : { name: t };
+  });
+}
+
 /** Para comparar nombres: además, sin signos ni espacios de más. */
 export const comparable = (s) => sinTildes(s ?? '').replace(/[^a-z0-9]+/g, ' ').trim();
 

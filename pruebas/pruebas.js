@@ -2,7 +2,7 @@
 
 import * as m from '../js/datos/modelo.js';
 import { sumarDias, diasHasta, hoy, moverMes } from '../js/util/fechas.js';
-import { aNumero, limpiarNombre, parecidos, precioDeCampo } from '../js/util/texto.js';
+import { aNumero, leerApuntes, limpiarNombre, mismoNombre, parecidos, precioDeCampo } from '../js/util/texto.js';
 import { emojiDe, pasilloDe } from '../js/datos/clasificar.js';
 import { plazo, sitioHabitual, fiabilidad, textoLote } from '../js/datos/caducidades.js';
 import { proponer } from '../js/dialogos/ticket.js';
@@ -341,6 +341,17 @@ prueba('la copia nueva conserva lo aprendido', () => {
   const x = m.producto({ id: 'a', name: 'Pan', price: 2, priceUnits: 3, buySite: 'congelador', typicalDays: 4, typicalFor: 'despensa', quantity: 1, lots: [aprox(1, 1, { rel: 'baja' })] });
   igual(leerCopia({ app: 'comprapp', products: [JSON.parse(JSON.stringify(x))] }).productos.map((y) => [y.priceUnits, y.buySite, y.typicalFor, y.lots[0].rel]), [[3, 'congelador', 'despensa', 'baja']]);
 });
+
+// ---------- Lo que se escribe y se lee ----------
+prueba('apuntar varios, con decimales, palabras y cantidades', () => {
+  const leer = (t, conocidos = []) => leerApuntes(t, (n) => conocidos.includes(n)).map((a) => (a.qty ? `${a.qty}×${a.name}` : a.name));
+  igual(['leche, pan,huevos', 'aceite 0,2º', 'leche 1,5 l', 'sal y pimienta', 'dos tomates, 100 huevos', '100 g de jamón', '1000 huevos', ' , '].map((t) => leer(t)),
+    [['leche', 'pan', 'huevos'], ['aceite 0,2º'], ['leche 1,5 l'], ['sal y pimienta'], ['2×tomates', '100×huevos'], ['100 g de jamón'], ['1000×huevos'], []]);
+  igual(leer('20 b. basura', ['20 b. basura']), ['20 b. basura']);
+});
+prueba('el mismo nombre en singular o plural, pero no parecido', () => igual(
+  [['Tomates', 'tomate'], ['Limón', 'limones'], ['pez', 'Peces'], ['Tomates cherry', 'tomate cherry'], ['Tomate frito', 'tomate'], ['Pan', 'Pana'], ['Leche 1 l', 'Leche 2 l']].map(([a, b]) => mismoNombre(a, b)),
+  [true, true, true, true, false, false, false]));
 
 let mal = 0;
 const lista = document.querySelector('#lista');

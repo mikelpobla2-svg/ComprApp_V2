@@ -2,7 +2,7 @@
 
 import { h, boton, etiqueta, contador, campoNumero } from '../util/dom.js';
 import { mensaje, ventana, hacer, elegir, avisar, camposBien } from '../util/dialogo.js';
-import { euros, plural, porNombre, simple, enCampo, errorPrecio, precioDeCampo } from '../util/texto.js';
+import { COMA, euros, leerApuntes, plural, porNombre, simple, enCampo, errorPrecio, precioDeCampo } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { PASILLOS, ORDEN_PASILLOS, pasilloDe } from '../datos/clasificar.js';
 import { productos, articulos, ajuste, guardarProducto } from '../datos/estado.js';
@@ -34,26 +34,34 @@ const cabeceraPasillo = (g) => h('h3', { class: 'pasillo' }, `${g.icono} ${g.nom
 // El campo se conserva entre refrescos para no perder lo escrito ni el teclado.
 
 const campo = h('input', {
-  type: 'text', placeholder: 'Apuntar… (p. ej. 3 tomates)', 'aria-label': 'Apuntar en la lista', autocomplete: 'off', enterKeyHint: 'done',
+  type: 'text', placeholder: 'Apuntar… (p. ej. 3 tomates, pan)', 'aria-label': 'Apuntar en la lista', autocomplete: 'off', enterKeyHint: 'done',
 });
 const sugerencias = h('div', { class: 'sugerencias' });
 const apuntador = h('form', { class: 'apuntar', onsubmit: (e) => { e.preventDefault(); apuntar(); } },
   campo, h('button', { class: 'primario', 'aria-label': 'Apuntar' }, '＋'));
 
-async function apuntar(texto = campo.value) {
-  if (!texto.trim()) return campo.focus();
+const leer = (texto) => leerApuntes(texto, (nombre) => productos().some((p) => simple(p.name) === simple(nombre)));
+
+async function apuntar(apuntes = leer(campo.value)) {
+  campo.focus();
+  if (!apuntes.length) return;
+  const mala = apuntes.find((a) => a.qty !== undefined && !(a.qty >= 1 && a.qty <= m.MAX_UNIDADES));
+  if (mala) { mensaje(`«${mala.qty} ${mala.name}»: la cantidad va de 1 a ${m.MAX_UNIDADES}. Corrígela y vuelve a apuntar.`); return; }
+  const escrito = campo.value;
   campo.value = '';
   sugerir();
-  await acciones.apuntar(texto);
+  if (!(await acciones.apuntar(apuntes))) campo.value = escrito;
   campo.focus();
 }
 
+/** Sugiere para lo último que se está escribiendo: lo de antes de la coma se conserva. */
 function sugerir() {
-  const numero = campo.value.match(/^\s*\d{1,2}\s*x?\s+/i)?.[0] ?? '';
-  const buscado = simple(campo.value.slice(numero.length));
+  const trozos = campo.value.split(COMA);
+  const ultimo = leer(trozos.pop())[0];
+  const buscado = simple(ultimo?.name);
   const lista = buscado.length < 2 ? [] : articulos().filter((p) => simple(p.name).includes(buscado)).sort(porNombre).slice(0, 6);
   sugerencias.replaceChildren(...lista.map((p) =>
-    boton('', () => apuntar(numero + p.name), h('span', {}, p.name),
+    boton('', () => apuntar([...trozos.flatMap(leer), { ...ultimo, name: p.name }]), h('span', {}, p.name),
       h('small', {}, m.enLista(p) ? '✓ En lista' : `Tienes ${p.quantity}`))));
 }
 campo.addEventListener('input', sugerir);

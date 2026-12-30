@@ -1,7 +1,7 @@
 // Lo que se puede hacer con un producto. Cada acción guarda, avisa y se puede deshacer.
 
 import { hoy, corta, textoQuedan } from './util/fechas.js';
-import { euros, plural, simple } from './util/texto.js';
+import { euros, mismoNombre, plural, simple } from './util/texto.js';
 import { hacer, preguntar, confirmar } from './util/dialogo.js';
 import * as m from './datos/modelo.js';
 import {
@@ -138,15 +138,20 @@ export const tachar = (p) => hacer([guardarProducto({ ...p, ticked: !p.ticked })
 export const cambiarCantidadLista = (p, d) =>
   hacer([guardarProducto({ ...p, listQty: Math.max(1, m.cantidadLista(p) + d) })]);
 
-/** Añade lo escrito: "3 tomates" busca Tomates o lo apunta como texto, con 3 unidades. */
-export async function apuntar(texto) {
-  const [, numero, resto] = texto.trim().match(/^(?:(\d{1,2})\s*x?\s+)?(.+)$/i) ?? [];
-  if (!resto) return;
-  const existente = productos().find((p) => simple(p.name) === simple(resto));
-  const base = existente
-    ? (m.enLista(existente) ? existente : m.ponerEnLista(existente))
-    : m.producto({ id: m.nuevoId(), name: resto[0].toUpperCase() + resto.slice(1), freeText: true, onList: true, min: 0 });
-  await hacer([guardarProducto({ ...base, ticked: false, listQty: numero ? Number(numero) : base.listQty })], existente && m.enLista(existente) && !numero ? `«${existente.name}» ya estaba en la lista` : `«${base.name}» apuntado`);
+/** Añade [{ name, qty? }] a la lista: usa el producto que ya se llame así o lo apunta como texto. */
+export function apuntar(apuntes) {
+  const cambiados = new Map();
+  let aviso = '';
+  for (const { name, qty } of apuntes) {
+    const todos = [...cambiados.values(), ...productos().filter((p) => !cambiados.has(p.id))];
+    const existente = todos.find((p) => simple(p.name) === simple(name)) ?? todos.find((p) => mismoNombre(p.name, name));
+    const base = existente
+      ? (m.enLista(existente) ? existente : m.ponerEnLista(existente))
+      : m.producto({ id: m.nuevoId(), name: name[0].toUpperCase() + name.slice(1), freeText: true, onList: true, min: 0 });
+    aviso = existente && m.enLista(existente) && !qty ? `«${base.name}» ya estaba en la lista` : `«${base.name}» apuntado`;
+    cambiados.set(base.id, { ...base, ticked: false, listQty: qty ?? base.listQty });
+  }
+  return hacer([...cambiados.values()].map(guardarProducto), cambiados.size > 1 ? `${plural(cambiados.size, 'producto')} en la lista` : aviso);
 }
 
 export const tachados = () => productos().filter((p) => m.enLista(p) && p.ticked);
