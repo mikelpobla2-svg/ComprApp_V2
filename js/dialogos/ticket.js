@@ -3,7 +3,7 @@
 import { h, boton, conAviso, pista } from '../util/dom.js';
 import { ventana, camposBien, elegir, hacer } from '../util/dialogo.js';
 import { errorCaducidad, errorDias, hoy, larga, sumarDias } from '../util/fechas.js';
-import { comparable, euros, limpiarNombre, nombreBonito, parecidos, plural, porNombre } from '../util/texto.js';
+import { comparable, errorUnidades, euros, limpiarNombre, MAX_PRECIO, nombreBonito, parecidos, plural, porNombre } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { diasQueDura, sitioHabitual, textoLote } from '../datos/caducidades.js';
 import { articulos, compras, productos, cambiarProducto, guardar, guardarProducto, ponerAjuste } from '../datos/estado.js';
@@ -81,6 +81,7 @@ export function proponer(linea, dia = hoy()) {
     elegido && !conocidos.length && 'Se llama igual que algo que ya tienes: comprueba que es lo mismo',
     elegido && !deSiempre && candidatos.length > 1 && 'Lo tienes en varios sitios: comprueba dónde va',
     !elegido && !linea.sitio && !sitio && 'No sé dónde se guarda: comprueba el sitio',
+    (errorUnidades(l.qty * l.trae) || (l.price * l.qty > MAX_PRECIO && `Como mucho, ${MAX_PRECIO} € por producto.`)) && 'La cantidad o el precio son demasiado altos: corrígelos para poder guardar',
     l.price === undefined && 'Falta el precio',
     !l.varia && m.precioRaro(m.precioUd(elegido ?? {}), m.precioUnidad(l.price, l.trae)) && 'El precio cambia mucho respecto a la última vez',
   ].filter(Boolean);

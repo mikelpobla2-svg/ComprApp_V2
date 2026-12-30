@@ -1,7 +1,8 @@
 // Ventanas, preguntas y avisos con el estilo de la app.
 
 import { h, boton, conAviso } from './dom.js';
-import { aplicar } from '../datos/estado.js';
+import { aplicar, buscarProducto } from '../datos/estado.js';
+import { exceso } from '../datos/modelo.js';
 
 /**
  * Abre una ventana. Devuelve { el, cerrar(valor), cerrado } donde "cerrado" es
@@ -157,8 +158,14 @@ export function mensaje(texto, { deshacer, acciones = [] } = {}) {
   reloj = setTimeout(ocultarMensaje, deshacer || acciones.length ? 7000 : 3500);
 }
 
-/** Aplica cambios y muestra el mensaje con su "Deshacer". */
+/** Aplica cambios y muestra el mensaje con su "Deshacer". Devuelve null si no se ha guardado. */
 export async function hacer(cambios, texto, opciones = {}) {
+  const deProducto = cambios.filter((c) => c.almacen === 'productos');
+  const pega = exceso(deProducto.map((c) => buscarProducto(c.id)).filter(Boolean), deProducto.map((c) => c.valor).filter(Boolean));
+  if (pega) {
+    await avisar(`${pega} No he guardado nada: corrígelo y vuelve a intentarlo.`, 'Demasiado');
+    return null;
+  }
   try {
     const deshacer = await aplicar(cambios);
     if (texto) mensaje(texto, { ...opciones, deshacer });

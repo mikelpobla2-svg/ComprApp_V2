@@ -55,10 +55,9 @@ export function corregirCompra(c) {
       if (p) productos.set(p.id, m.corregirPrecio(p, original, nueva, comparable(original.name)));
       return nueva;
     });
-    v.cerrar();
-    await hacer([
+    if (await hacer([
       guardar('compras', { ...c, date: fecha.value || c.date, lines }),
       ...[...productos.values()].map(guardarProducto),
-    ], 'Compra corregida');
+    ], 'Compra corregida')) v.cerrar();
   }
 }

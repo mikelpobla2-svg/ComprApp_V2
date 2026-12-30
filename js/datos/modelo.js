@@ -8,7 +8,7 @@
 // copias de seguridad se puedan importar tal cual. Están explicados en CLAUDE.md.
 
 import { hoy, sumarDias, diasHasta } from '../util/fechas.js';
-import { comparable, simple } from '../util/texto.js';
+import { comparable, euros, MAX_PRECIO, MAX_UNIDADES, simple } from '../util/texto.js';
 import { diasQueDura } from './caducidades.js';
 
 export const SITIOS = {
@@ -18,10 +18,6 @@ export const SITIOS = {
   hogar: { nombre: 'Hogar', icono: '🧴' },
 };
 export const ORDEN_SITIOS = Object.keys(SITIOS);
-
-/** Lo máximo de un producto. Lo guardado de antes que se pase se respeta. */
-export const MAX_UNIDADES = 999;
-export const MAX_PRECIO = 1000;
 
 /** "Caduca pronto" = en estos días o menos. */
 export const DIAS_PRONTO = 3;
@@ -157,6 +153,16 @@ export const quitarDeLista = (p) => ({ ...p, ...fueraDeLista, skipList: true });
 
 /** Los productos apuntados como texto libre se borran al salir de la lista. */
 export const opQuitarDeLista = (p) => (p.freeText ? null : quitarDeLista(p));
+
+/** Por qué no se pueden guardar esos productos ('' si se puede). Lo que ya se pasaba de antes no estorba. */
+export function exceso(antes, ahora) {
+  const suma = (lista) => lista.reduce((t, p) => t + p.quantity, 0);
+  const muchas = suma(ahora) > suma(antes) &&
+    ahora.find((p) => p.quantity > Math.max(MAX_UNIDADES, antes.find((x) => x.id === p.id)?.quantity ?? 0));
+  if (muchas) return `«${muchas.name}» pasaría a tener ${muchas.quantity} unidades y el máximo es ${MAX_UNIDADES}.`;
+  const caro = ahora.find((p) => p.price > Math.max(MAX_PRECIO, ...antes.map((x) => x.price ?? 0)));
+  return caro ? `«${caro.name}» costaría ${euros(caro.price)} y el máximo es ${euros(MAX_PRECIO)}.` : '';
+}
 
 // ---------- Movimientos ----------
 

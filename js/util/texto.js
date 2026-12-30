@@ -8,6 +8,14 @@ export const enCampo = (n) => (n === undefined ? '' : n.toFixed(2).replace('.', 
 /** El precio escrito en un campo; si no se ha tocado, conserva los decimales que tenía. */
 export const precioDeCampo = (texto, anterior) => (texto === enCampo(anterior) ? anterior : aNumero(texto));
 
+/** Lo máximo de un producto. Lo guardado de antes que se pase se respeta. */
+export const MAX_UNIDADES = 999;
+export const MAX_PRECIO = 1000;
+
+/** Aviso para unas unidades. anterior: las que ya tenía guardadas. */
+export const errorUnidades = (n, anterior = 0) =>
+  (Number(n) > Math.max(MAX_UNIDADES, anterior) ? `Como mucho, ${MAX_UNIDADES} unidades por producto.` : '');
+
 /** Unidades escritas en un campo: entero y, como poco, 1. */
 export const enteroDe = (texto) => Math.max(1, Math.floor(Number(texto) || 1));
 
@@ -91,5 +99,8 @@ export function aNumero(s) {
   return /^(\d+\.?\d*|\.\d+)$/.test(limpio) ? Number(limpio) : undefined;
 }
 
-/** Aviso para la casilla de un precio que no se entiende ('' si está bien o vacía). */
-export const errorPrecio = (texto) => (texto.trim() && aNumero(texto) === undefined ? 'No entiendo este precio. Escríbelo así: 1,50' : '');
+/** Aviso para la casilla de un precio ('' si está bien o vacía). anterior: el que ya tenía guardado. */
+export function errorPrecio(texto, anterior = 0) {
+  if (texto.trim() && aNumero(texto) === undefined) return 'No entiendo este precio. Escríbelo así: 1,50';
+  return aNumero(texto) > Math.max(MAX_PRECIO, anterior) ? `Como mucho, ${MAX_PRECIO} € por producto.` : '';
+}

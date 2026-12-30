@@ -23,7 +23,7 @@ export function camposReparto(total, datos = {}, exacto = () => false) {
     zonaPersonas.hidden = modo !== 'dividir';
     zonaImporte.hidden = modo !== 'importe';
     const parte = miParte();
-    importe.setCustomValidity(errorPrecio(importe.value) || (modo === 'importe' && exacto() && parte > total() + 0.005 ? `La compra entera son ${euros(total())}: no puedes haber pagado más.` : ''));
+    importe.setCustomValidity(errorPrecio(importe.value, Infinity) || (modo === 'importe' && exacto() && parte > total() + 0.005 ? `La compra entera son ${euros(total())}: no puedes haber pagado más.` : ''));
     resumen.textContent = modo === 'todo' ? `Total ${euros(total())}: cuenta entero en tus gastos.` : `Total ${euros(total())}${parte === undefined ? '' : ` → tu parte ${euros(parte)}`}`;
   }
   pintar();

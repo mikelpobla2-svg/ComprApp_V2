@@ -2,7 +2,7 @@
 
 import * as m from '../js/datos/modelo.js';
 import { corta, errorCaducidad, errorDias, sumarDias, diasHasta, hoy, moverMes, textoQuedan } from '../js/util/fechas.js';
-import { aNumero, leerApuntes, limpiarNombre, mismoNombre, parecidos, precioDeCampo } from '../js/util/texto.js';
+import { aNumero, errorPrecio, errorUnidades, leerApuntes, limpiarNombre, mismoNombre, parecidos, precioDeCampo } from '../js/util/texto.js';
 import { emojiDe, pasilloDe } from '../js/datos/clasificar.js';
 import { plazo, sitioHabitual, fiabilidad, textoLote } from '../js/datos/caducidades.js';
 import { proponer } from '../js/dialogos/ticket.js';
@@ -357,6 +357,15 @@ prueba('caducidades y duraciones con límite, y nunca NaN', () => {
   igual([sumarDias(-1700), sumarDias(3600), '', '0001-01-01', '9999-12-31', sumarDias(-1900), '2027-02-30'].map((f) => !errorCaducidad(f)), [true, true, true, false, false, false, false]);
   igual(['', '1', '3650', '0', '3651'].map((d) => !errorDias(d)), [true, true, true, false, false]);
   igual([sumarDias(1e12) === sumarDias(3650), corta('NaN-NaN-NaN'), textoQuedan('NaN-NaN-NaN')], [true, 'fecha desconocida', 'Fecha desconocida']);
+});
+
+prueba('máximo 999 unidades y 1000 € por producto, sin tocar lo que ya se pasaba', () => {
+  igual([errorUnidades(999), errorPrecio('1000'), errorUnidades(1500, 2000), errorPrecio('1.500,00', 1500)], ['', '', '', '']);
+  igual([errorUnidades(1000), errorPrecio('1000,01'), errorPrecio('1e9')].map(Boolean), [true, true, true]);
+  const mucho = p({ quantity: 5000, price: 2000 });
+  const r = m.mover(mucho, m.gemelo(mucho, 'despensa'), 2000);
+  igual([m.exceso([mucho], [m.gastar(mucho, 1)]), m.exceso([mucho], [r.origen, r.destino]), m.exceso([p({ quantity: 990 })], [p({ quantity: 999 })])], ['', '', '']);
+  igual([m.exceso([mucho], [m.sumar(mucho, 1)]), m.exceso([p({ quantity: 990 })], [p({ quantity: 1000 })]), m.exceso([], [p({ price: 1000.5 })])].map(Boolean), [true, true, true]);
 });
 
 let mal = 0;

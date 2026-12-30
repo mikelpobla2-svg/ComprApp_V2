@@ -1,3 +1,5 @@
+import { errorUnidades, MAX_UNIDADES } from './texto.js';
+
 /**
  * Crea un elemento: h('button', { class: 'x', onclick: fn }, 'Texto', otroElemento).
  * El texto siempre entra como texto, nunca como HTML: un nombre raro no puede romper nada.
@@ -49,13 +51,16 @@ export function contador(valor, alCambiar, nombre = '') {
 
 /** Contador que guarda su propio número, con campo para escribirlo. */
 export function campoNumero({ valor, min = 0, nombre, vacio, alCambiar = () => {} }) {
-  const entrada = h('input', {
+  const entrada = conAviso(h('input', {
     type: 'number', min: String(min), inputMode: 'numeric', value: valor ?? '',
     placeholder: vacio ?? '', 'aria-label': nombre, oninput: () => alCambiar(leer()),
-  });
+  }), (x) => errorUnidades(x, valor));
   const leer = () => (entrada.value === '' ? undefined : Math.max(min, Math.floor(Number(entrada.value) || 0)));
   const paso = (d) => {
-    entrada.value = String(Math.max(min, (leer() ?? (d > 0 ? min - 1 : min)) + d));
+    const antes = leer() ?? (d > 0 ? min - 1 : min);
+    if (d > 0 && antes >= MAX_UNIDADES) return;
+    entrada.value = String(Math.max(min, antes + d));
+    entrada.revisar();
     alCambiar(leer());
   };
   return {

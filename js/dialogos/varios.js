@@ -1,8 +1,8 @@
 // Añadir muchos productos de golpe a partir de una foto (especias, latas...).
 
-import { h, boton, pista, selector } from '../util/dom.js';
-import { ventana, hacer } from '../util/dialogo.js';
-import { comparable, enteroDe, nombreBonito, plural } from '../util/texto.js';
+import { h, boton, conAviso, pista, selector } from '../util/dom.js';
+import { ventana, camposBien, hacer } from '../util/dialogo.js';
+import { comparable, enteroDe, errorUnidades, nombreBonito, plural } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { articulos, categorias, guardarProducto } from '../datos/estado.js';
 import { PEDIR_LISTA } from '../servicios/instrucciones-ia.js';
@@ -34,13 +34,14 @@ function revisar(lineas, sitio, categoria) {
       return h('div', { class: 'linea-ticket' },
         h('div', { class: 'varios-fila' },
           h('input', { value: l.nombre, 'aria-label': 'Nombre', oninput: (e) => { l.nombre = e.target.value; nota.textContent = existente(l) ? 'Ya lo tienes: se sumará' : ''; } }),
-          h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(l.n), 'aria-label': 'Cantidad', oninput: (e) => { l.n = enteroDe(e.target.value); } }),
+          conAviso(h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(l.n), 'aria-label': 'Cantidad', oninput: (e) => { l.n = enteroDe(e.target.value); } }), (x) => errorUnidades(x)),
           h('button', { type: 'button', class: 'quitar', 'aria-label': `Quitar ${l.nombre}`, onclick: () => { lineas = lineas.filter((x) => x !== l); pintar(); } }, '✕')),
         nota);
     }));
     anadir.disabled = !lineas.length;
   };
   const anadir = boton('primario', async () => {
+    if (!camposBien(v.el)) return;
     const cambiados = new Map();
     for (const l of lineas.filter((x) => x.nombre.trim())) {
       const base = [...cambiados.values()].find((p) => comparable(p.name) === comparable(l.nombre)) ?? existente(l);
@@ -49,8 +50,7 @@ function revisar(lineas, sitio, categoria) {
         : m.sumar(m.producto({ id: m.nuevoId(), name: l.nombre.trim(), location: sitio, quantity: 0, min: l.n > 1 ? 1 : 0, category: categoria || undefined }), l.n);
       cambiados.set(p.id, p);
     }
-    v.cerrar();
-    await hacer([...cambiados.values()].map(guardarProducto), `${plural(cambiados.size, 'producto')} en ${m.SITIOS[sitio].nombre}`);
+    if (await hacer([...cambiados.values()].map(guardarProducto), `${plural(cambiados.size, 'producto')} en ${m.SITIOS[sitio].nombre}`)) v.cerrar();
   }, 'Añadir');
   pintar();
   const v = ventana({

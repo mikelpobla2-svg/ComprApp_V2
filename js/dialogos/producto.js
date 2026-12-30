@@ -3,7 +3,7 @@
 import { h, boton, campoNumero, conAviso, selector, pista } from '../util/dom.js';
 import { ventana, avisar, camposBien, confirmar, elegir, hacer } from '../util/dialogo.js';
 import { corta, errorCaducidad, errorDias, sumarDias, textoQuedan } from '../util/fechas.js';
-import { comparable, enCampo, enteroDe, errorPrecio, euros, parecidos, precioDeCampo, simple } from '../util/texto.js';
+import { comparable, enCampo, enteroDe, errorPrecio, errorUnidades, euros, parecidos, precioDeCampo, simple } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { diasQueDura, fiabilidad } from '../datos/caducidades.js';
 import { emojiDe, pasilloDe, PASILLOS, ORDEN_PASILLOS } from '../datos/clasificar.js';
@@ -159,7 +159,7 @@ export function abrirFormulario(original, borrador = {}) {
   // ---------- Precio ----------
   // Es lo pagado en total por «cubre» unidades. Cambiar las que hay en casa no lo toca.
   let cubre = p.priceUnits;
-  const precio = h('input', { inputMode: 'decimal', placeholder: '0,00', value: enCampo(p.price), oninput: () => { if (!original) cubre = undefined; precio.setCustomValidity(errorPrecio(precio.value)); } });
+  const precio = conAviso(h('input', { inputMode: 'decimal', placeholder: '0,00', value: enCampo(p.price), oninput: () => { if (!original) cubre = undefined; } }), (x) => errorPrecio(x, original?.price));
   const historial = original ? m.historialPrecios(p, compras()).slice(-5) : [];
 
   /** Con un pack, dice por cuántas unidades es ese precio, sin cambiarlo. */
@@ -188,7 +188,7 @@ export function abrirFormulario(original, borrador = {}) {
     pintarRepartir();
     zonaCodigos.replaceChildren(
       ...codigos.map((c) => h('div', { class: 'quitable' }, h('span', {}, `Código ${c.code}`),
-        h('label', { class: 'mini-campo' }, 'trae', h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(c.qty), 'aria-label': 'Unidades que trae este código', onchange: (e) => { const qty = enteroDe(e.target.value); codigos = codigos.map((x) => (x === c ? { ...c, qty } : x)); ajustarCantidad(c.qty, qty); pintarCodigos(); } }), 'ud.'),
+        h('label', { class: 'mini-campo' }, 'trae', conAviso(h('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(c.qty), 'aria-label': 'Unidades que trae este código', onchange: (e) => { const qty = enteroDe(e.target.value); codigos = codigos.map((x) => (x === c ? { ...c, qty } : x)); ajustarCantidad(c.qty, qty); pintarCodigos(); } }), (x) => errorUnidades(x, Math.max(...p.codes.map((y) => y.qty), 0))), 'ud.'),
         h('button', { type: 'button', 'aria-label': `Quitar código ${c.code}`, onclick: () => { codigos = codigos.filter((x) => x !== c); pintarCodigos(); } }, '✕'))),
       ...alias.map((a) => h('div', { class: 'quitable' }, h('span', {}, `En el ticket: ${a}`),
         h('button', { type: 'button', 'aria-label': `Quitar En el ticket: ${a}`, onclick: () => { alias = alias.filter((x) => x !== a); pintarCodigos(); } }, '✕'))));
@@ -226,7 +226,6 @@ export function abrirFormulario(original, borrador = {}) {
     nombre.value = otro.name;
     precio.value = enCampo(otro.price);
     cubre = otro.priceUnits;
-    precio.setCustomValidity('');
     foto ??= otro.image;
     categoria ||= otro.category ?? '';
     diasTipicos.value = (otro.typicalFor ?? otro.location) === sitio ? otro.typicalDays ?? '' : '';
@@ -315,8 +314,8 @@ export function abrirFormulario(original, borrador = {}) {
         ]);
         if (!que) return undefined;
         if (que === 'sumar') {
-          v.cerrar();
-          return total > 0 && sumarUnidades(repetido, total, { caducidad: fechaNueva.value || undefined, precio: precioDeCampo(precio.value, p.price) });
+          if (!total || (await sumarUnidades(repetido, total, { caducidad: fechaNueva.value || undefined, precio: precioDeCampo(precio.value, p.price) }))) v.cerrar();
+          return undefined;
         }
       }
     }
@@ -348,7 +347,7 @@ export function abrirFormulario(original, borrador = {}) {
       skipList: entran > 0 ? false : p.skipList,
       pending: false, unplaced: false, ephemeral: false, expiry: undefined,
     });
-    v.cerrar();
-    return hacer([guardarProducto(nuevo)], original ? `«${texto}» guardado` : `«${texto}» añadido a ${m.SITIOS[sitio].nombre}`);
+    if (await hacer([guardarProducto(nuevo)], original ? `«${texto}» guardado` : `«${texto}» añadido a ${m.SITIOS[sitio].nombre}`)) v.cerrar();
+    return undefined;
   }
 }

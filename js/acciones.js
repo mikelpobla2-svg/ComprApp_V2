@@ -1,8 +1,8 @@
 // Lo que se puede hacer con un producto. Cada acción guarda, avisa y se puede deshacer.
 
 import { hoy, corta, errorCaducidad, errorDias, textoQuedan } from './util/fechas.js';
-import { euros, mismoNombre, plural, simple } from './util/texto.js';
-import { hacer, preguntar, confirmar } from './util/dialogo.js';
+import { euros, MAX_UNIDADES, mismoNombre, plural, simple } from './util/texto.js';
+import { hacer, mensaje, preguntar, confirmar } from './util/dialogo.js';
 import * as m from './datos/modelo.js';
 import {
   productos, articulos, compras, buscarProducto, guardar, borrar, guardarProducto, cambiarProducto,
@@ -78,10 +78,10 @@ export function terminarAbierto(p, unidad) {
 export async function tirar(p, unidad) {
   let n = 1;
   if (!unidad && m.cerradas(p) > 1) {
-    const r = await preguntar('¿Cuántas has tirado?', { modo: 'numeric', tipo: 'number', valor: '1', aceptar: 'Tirar', ayuda: `Tienes ${m.cerradas(p)} de «${p.name}» sin abrir.` });
+    const r = await preguntar('¿Cuántas has tirado?', { modo: 'numeric', tipo: 'number', valor: '1', aceptar: 'Tirar', ayuda: `Tienes ${m.cerradas(p)} de «${p.name}» sin abrir.`,
+      error: (x) => (Number(x) >= 1 && Number(x) <= m.cerradas(p) ? '' : `Pon un número del 1 al ${m.cerradas(p)}.`) });
     if (r === null) return;
-    n = Math.min(m.cerradas(p), Math.floor(Number(r)));
-    if (!(n > 0)) return;
+    n = Number(r);
   }
   const nuevo = unidad ? m.terminarAbierto(p, unidad) : m.gastar(p, n);
   const baja = { id: m.nuevoId(), date: hoy(), productId: p.id, name: p.name, qty: n, price: m.valorUnidad(p) };
@@ -134,8 +134,11 @@ export function quitarDeLista(p) {
 export const alternarLista = (p) => (m.enLista(p) ? quitarDeLista(p) : ponerEnLista(p));
 export const tachar = (p) => hacer([guardarProducto({ ...p, ticked: !p.ticked })]);
 
-export const cambiarCantidadLista = (p, d) =>
-  hacer([guardarProducto({ ...p, listQty: Math.max(1, m.cantidadLista(p) + d) })]);
+export function cambiarCantidadLista(p, d) {
+  const n = m.cantidadLista(p);
+  if (d > 0 && n >= MAX_UNIDADES) return mensaje(`Como mucho, ${MAX_UNIDADES} unidades.`);
+  return hacer([guardarProducto({ ...p, listQty: Math.max(1, n + d) })]);
+}
 
 /** Añade [{ name, qty? }] a la lista: usa el producto que ya se llame así o lo apunta como texto. */
 export function apuntar(apuntes) {

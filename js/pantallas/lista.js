@@ -1,8 +1,8 @@
 // Lista de la compra y modo compra.
 
-import { h, boton, etiqueta, contador, campoNumero } from '../util/dom.js';
+import { h, boton, conAviso, etiqueta, contador, campoNumero } from '../util/dom.js';
 import { mensaje, ventana, hacer, elegir, avisar, camposBien } from '../util/dialogo.js';
-import { COMA, euros, leerApuntes, plural, porNombre, simple, enCampo, errorPrecio, precioDeCampo } from '../util/texto.js';
+import { COMA, euros, leerApuntes, MAX_UNIDADES, plural, porNombre, simple, enCampo, errorPrecio, precioDeCampo } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { PASILLOS, ORDEN_PASILLOS, pasilloDe } from '../datos/clasificar.js';
 import { productos, articulos, ajuste, guardarProducto } from '../datos/estado.js';
@@ -45,8 +45,8 @@ const leer = (texto) => leerApuntes(texto, (nombre) => productos().some((p) => s
 async function apuntar(apuntes = leer(campo.value)) {
   campo.focus();
   if (!apuntes.length) return;
-  const mala = apuntes.find((a) => a.qty !== undefined && !(a.qty >= 1 && a.qty <= m.MAX_UNIDADES));
-  if (mala) { mensaje(`«${mala.qty} ${mala.name}»: la cantidad va de 1 a ${m.MAX_UNIDADES}. Corrígela y vuelve a apuntar.`); return; }
+  const mala = apuntes.find((a) => a.qty !== undefined && !(a.qty >= 1 && a.qty <= MAX_UNIDADES));
+  if (mala) { mensaje(`«${mala.qty} ${mala.name}»: la cantidad va de 1 a ${MAX_UNIDADES}. Corrígela y vuelve a apuntar.`); return; }
   const escrito = campo.value;
   campo.value = '';
   sugerir();
@@ -78,7 +78,7 @@ function cantidadYPrecio(p) {
   const nombre = h('input', { value: p.name, 'aria-label': 'Nombre' });
   const cantidad = campoNumero({ valor: m.cantidadLista(p), min: 1, nombre: 'Cantidad' });
   const unidad = p.varies ? p.price : m.precioUd(p);
-  const precio = h('input', { inputMode: 'decimal', value: enCampo(unidad), placeholder: '0,00', oninput: () => precio.setCustomValidity(errorPrecio(precio.value)) });
+  const precio = conAviso(h('input', { inputMode: 'decimal', value: enCampo(unidad), placeholder: '0,00' }), (x) => errorPrecio(x, unidad));
   const guardar = () => {
     if (!camposBien(v.el)) return;
     v.cerrar();
