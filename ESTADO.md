@@ -6,11 +6,15 @@ Actualizado el 30-12-2026. Máximo una página.
 
 | | Versión | Dónde |
 |---|---|---|
-| Publicada | 1.4 | Rama `main` y etiqueta `v1.4`, desde el 29-12-2026. Comprobado: la web sirve justo ese código. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
-| Anteriores | 1.3, 1.2 y 1.1 | Etiquetas `v1.3`, `v1.2` y `v1.1` |
-| En curso | Sin número | Rama `desarrollo`, también en GitHub, con lo de «Pendiente de publicar». Subirla no cambia la app publicada, que sale de `main` |
+| Publicada | 1.5 | Rama `main` y etiqueta `v1.5`, desde el 30-12-2026. Comprobado: la web sirve justo ese código. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
+| Anteriores | 1.4, 1.3, 1.2 y 1.1 | Etiquetas `v1.4`, `v1.3`, `v1.2` y `v1.1` |
+| En curso | Sin número | Rama `desarrollo`, también en GitHub. Ahora no tiene cambios de la app sin publicar. Subirla no cambia la app publicada, que sale de `main` |
 
-## Pendiente de publicar (1.5)
+## Pendiente de publicar
+
+Nada. Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.6.
+
+## Hecho en la 1.5
 
 - **«Se ha acabado» por secciones** (hecho): en la lista, sigue las mismas secciones y el mismo orden que «Por comprar», también al cambiarlo en Opciones. Probado en el ordenador con productos inventados; falta en un móvil.
 - **Lista** (fallo 9): «leche, pan, huevos» son tres; «dos tomates» y «100 huevos», cantidades; «tomate» usa «Tomates» si ya existe. Las medidas («100 g de jamón») se quedan como texto.
@@ -20,8 +24,6 @@ Actualizado el 30-12-2026. Máximo una página.
 - **Códigos** (12): los QR y DataMatrix GS1 dan producto y caducidad confirmada, sin conectarse. Una web no se guarda como código. A mano valen los códigos internos de tienda (hasta 11 cifras; con 12 o más se exige el dígito de control). Los guardados como «EAN-…» pierden el prefijo.
 
 Probado en el ordenador: 90 pruebas automáticas y, con la copia real del usuario (98 productos, 3 compras; solo cambia el código «EAN-»), la lista, los límites, un ticket y QR inventados ante una cámara simulada. Falta en un móvil.
-
-Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.5.
 
 ## Hecho en la 1.4
 
@@ -49,7 +51,8 @@ Probado en el ordenador: 81 pruebas automáticas y, en pantalla de tamaño móvi
 - Diseño: se empezará de cero (ver Decisiones).
 - Del informe de fallos quedan, por decisión del usuario, el 11 («Deshacer», que en uso normal ya va bien), el 13 (editar con la app abierta en dos ventanas) y el 14 (botones pequeños).
 - Total negativo en un ticket (descuentos mayores que la compra): la 1.2 no dejaba guardarlo. Desde la 1.4 avisa, pero deja, porque «Guardar» está siempre activo. Decidir si se vuelve a impedir.
-- Probar en un móvil la 1.2, la 1.3 y la 1.4. En la 1.4, lo primero: ticket de Mercadona y de Alcampo con una IA real, fotos de envases, un ticket largo y ver si recuerda lo corregido.
+- **Probar en el móvil un QR real con caducidad**: hasta ahora, solo QR inventados con una cámara simulada.
+- Probar en un móvil el resto de la 1.5, y la 1.2, la 1.3 y la 1.4. En la 1.4, lo primero: ticket de Mercadona y de Alcampo con una IA real, fotos de envases, un ticket largo y ver si recuerda lo corregido.
 
 ## Decisiones
 
