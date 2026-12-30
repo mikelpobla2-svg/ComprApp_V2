@@ -119,7 +119,7 @@ function revisar(leidas, extra) {
     avisos.replaceChildren(...[
       extra.total === undefined && 'La respuesta no trae el total del ticket. Puede que esté cortada: comprueba que no falta nada al final.',
       dif !== 0 && `No cuadra: el ticket suma ${euros(extra.total)} y aquí salen ${euros(suma)} (${dif > 0 ? 'sobran' : 'faltan'} ${euros(Math.abs(dif))}). Puede faltar un producto o haber un precio mal leído.`,
-      extra.raras.length > 0 && `No he entendido ${plural(extra.raras.length, 'línea')}: ${extra.raras.slice(0, 3).join(' / ')}`,
+      extra.raras.length > 0 && `No he entendido ${plural(extra.raras.length, 'línea')}: ${extra.raras.join(' / ')}`,
       dia() < sumarDias(-DIAS_TICKET_VIEJO) && `La compra es del ${larga(dia()).toLowerCase()} de ${dia().slice(0, 4)}. Si no es así, cambia la fecha abajo.`,
       total() < 0 && 'Los descuentos suman más que la compra: revísalos.',
     ].filter(Boolean).map((t) => h('p', { class: 'aviso-precio' }, `⚠️ ${t}`)));

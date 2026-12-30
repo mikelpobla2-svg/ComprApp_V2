@@ -368,6 +368,17 @@ prueba('máximo 999 unidades y 1000 € por producto, sin tocar lo que ya se pas
   igual([m.exceso([mucho], [m.sumar(mucho, 1)]), m.exceso([p({ quantity: 990 })], [p({ quantity: 1000 })]), m.exceso([], [p({ price: 1000.5 })])].map(Boolean), [true, true, true]);
 });
 
+prueba('respuesta de la IA numerada, en cursiva y con cabecera', () => {
+  const extra = {};
+  const l = leerRespuesta('Aquí tienes la lista:\n*Cantidad* | *Nombre del ticket* | *Precio (€)* | *Unidades que trae*\n1. 2 | LECHE | 0,89 | 1\n2) *1 | PAN DE MOLDE | 1,20 | 1*\n_3 | YOGUR | 0,50_\n4.- 1 | *Arroz* | 1,10\n1.5 | TOMATE | 2,00\n6. TOTAL | 8,68', extra);
+  igual([l.map((x) => `${x.qty} ${x.name} ${x.price}`), extra], [['2 LECHE 0.89', '1 PAN DE MOLDE 1.2', '3 YOGUR 0.5', '1 Arroz 1.1', '1 TOMATE 2'], { raras: [], total: 8.68 }]);
+});
+prueba('lo dudoso de la IA no se pierde ni entra como producto', () => {
+  const extra = {};
+  const l = leerRespuesta('3. SAL | 0,40\n- Pimienta negra\n2 HUEVOS 1,95\nNombre | Lejía | 2\nDTO | sin leer\nFECHA | ayer\n1 | PAN | 1,2,3', extra);
+  igual([l, extra.raras], [[{ qty: 1, name: 'PAN', duda: 'no entiendo el precio «1,2,3»' }], ['3. SAL | 0,40', 'Pimienta negra', '2 HUEVOS 1,95', 'Nombre | Lejía | 2', 'DTO | sin leer', 'FECHA | ayer']]);
+});
+
 let mal = 0;
 const lista = document.querySelector('#lista');
 for (const [nombre, fn] of pruebas) {

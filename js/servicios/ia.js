@@ -6,7 +6,9 @@ import { aTexto, corta, diasHasta, esFecha } from '../util/fechas.js';
 import { SITIOS, primeraCaducidad, totalLotes } from '../datos/modelo.js';
 import { PEDIR_RECETAS } from './instrucciones-ia.js';
 
-const CABECERA = /^(cantidad|cant\.?|uds?\.?|unidades|producto|nombre)$/i;
+const CABECERA = /^(#|n[º°.]|(cantidad|cant|uds?|unidades|art[ií]culos?|productos?|nombre|descripci[oó]n|precio|importe|trae|sitio|d[oó]nde|lugar|fecha|caducidad|dudas?|notas?)(?![a-zñáéíóú]))/i;
+/** Numeración de la lista: '1. ', '2) ', '3.- '. No lo es '2 | ' ni '1.5 | '. */
+const NUMERADA = /^\(?\d{1,3}(?:\)|[.º]-?\s|-\s)\s*(?!\s*\|)/;
 const PARECE_PAGO = /^(total|subtotal|iva|entregado|cambio|tarjeta|a pagar|ahorro|has ahorrado|bolsa)\b/i;
 const DE_PAGO = new Set('total subtotal iva entregado cambio tarjeta a pagar pagado ahorro ahorrado has bolsa compra ticket factura venta importe base cuota incluido reducido general eur euro euros art articulo articulos efectivo devuelto credito debito bancaria visa mastercard contactless de del en la el con su por plastico papel reutilizable rafia asas camiseta'.split(' '));
 /** 'TOTAL COMPRA' o 'IVA 10%' sí; 'TOTAL 0% FAGE' es un yogur. */
@@ -39,18 +41,25 @@ export function leerRespuesta(texto, extra = {}) {
   const lineas = [];
   extra.raras = [];
   for (const cruda of texto.split(/\r?\n/)) {
-    const linea = cruda.replace(/`|\*\*/g, '').replace(/^\s*[-*•]\s+/, '').trim();
+    const sinAdornos = (s) => s.replace(/^[\s*_]+|[\s*_]+$/g, '');
+    const entera = sinAdornos(cruda.replace(/`|\*\*/g, '').replace(/^\s*[-*•]\s+/, ''));
+    const linea = entera.replace(NUMERADA, '');
+    const numerada = linea !== entera;
     if (!linea || /^[\s|:\-–—]+$/.test(linea)) continue;
-    const partes = linea.replace(/^\||\|$/g, '').split(/\s*[|;\t]\s*/).map((s) => s.trim());
+    const partes = linea.replace(/^\||\|$/g, '').split(/\s*[|;\t]\s*/).map(sinAdornos);
     const suelto = linea.match(/^(total|fecha)\s*:?\s*([\d.,/-]+)\s*€?$/i);
     if (suelto) partes.splice(0, partes.length, suelto[1], suelto[2]);
-    if (CABECERA.test(partes[0])) continue;
-    if (partes.filter(Boolean).length < 2) {
-      if (/[|;\t]/.test(linea)) extra.raras.push(linea);
+    const llenas = partes.filter(Boolean);
+    if (llenas.length < 2) {
+      // Sin columnas puede ser una frase de la IA: solo cuenta si parece un producto de la lista.
+      if (/[|;\t]/.test(linea) || (/[a-zñáéíóú]/i.test(linea) && (/^\s*([-*•]\s|\d)/.test(cruda) || /\d[.,]\d\d\s*€?$/.test(linea)))) extra.raras.push(entera);
       continue;
     }
+    if (llenas.every((s) => CABECERA.test(s))) continue;
     if (/^fecha\b/i.test(partes[0])) {
-      extra.fecha = leerFecha(partes[1]) ?? undefined;
+      const fecha = leerFecha(partes[1]);
+      if (fecha) extra.fecha = fecha;
+      else extra.raras.push(entera);
       continue;
     }
     let qty = 1;
@@ -62,8 +71,10 @@ export function leerRespuesta(texto, extra = {}) {
       qty = peso ? 1 : Math.max(1, n);
       [, name, precio, trae, claro, sitio, caduca, duda] = partes;
     }
-    if (!/[a-zñáéíóú]/i.test(name)) {
-      extra.raras.push(linea);
+    // Sin letras no hay nombre. Y en «2. PAN | 1,00» no se sabe si el 2 es la cantidad o el orden.
+    const sinCantidad = numerada && !ES_CANTIDAD.test(partes[0]) && !esPago(name) && !ES_DESCUENTO.test(name);
+    if (!/[a-zñáéíóú]/i.test(name) || sinCantidad || /^(cantidad|cant\.?|uds?\.?|unidades|producto|nombre)$/i.test(name)) {
+      extra.raras.push(entera);
       continue;
     }
     if (ES_TOTAL.test(comparable(name))) extra.total = partes.slice(1).map(aNumero).findLast((n) => n !== undefined) ?? extra.total;
@@ -75,6 +86,7 @@ export function leerRespuesta(texto, extra = {}) {
     if (resta) {
       const importe = aNumero(precio?.replace(/[-−–]/g, ''));
       if (importe) lineas.push({ qty: 1, name, price: -Math.round(importe * qty * 100) / 100, discount: true });
+      else extra.raras.push(entera);
       continue;
     }
     if (/peso|kg/i.test(trae ?? '')) peso = true;
@@ -85,6 +97,7 @@ export function leerRespuesta(texto, extra = {}) {
     const donde = sitio && SITIO_ESCRITO.find(([patron]) => patron.test(comparable(sitio)));
     if (donde) leida.sitio = donde[1];
     const dudas = /[a-zñáéíóú?]/i.test(duda ?? '') && !/^(no|ninguna|nada|sin dudas?)\.?$/i.test(duda) ? [duda] : [];
+    if (/\d/.test(precio ?? '') && leida.price === undefined) dudas.push(`no entiendo el precio «${precio}»`);
     if (/\d/.test(caduca ?? '')) {
       const fecha = leerFecha(caduca);
       if (fecha) leida.caduca = fecha;

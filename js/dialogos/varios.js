@@ -20,12 +20,12 @@ export function abrirVarios() {
       h('datalist', { id: 'cats-varios' }, [...new Set(categorias().map((c) => c.name))].map((c) => h('option', { value: c }))),
       pasoIA({
         instrucciones: PEDIR_LISTA, titulo: 'Productos de casa', archivo: 'productos.jpg', con: 'la foto de los productos', ejemplo: '2 | Pimentón dulce',
-        alLeer: (lineas) => { v.cerrar(); revisar(lineas.filter((l) => !l.discount).map((l) => ({ nombre: nombreBonito(l.name), n: l.qty })), sitio, categoria.value.trim()); },
+        alLeer: (lineas, { raras }) => { v.cerrar(); revisar(lineas.filter((l) => !l.discount).map((l) => ({ nombre: nombreBonito(l.name), n: l.qty })), sitio, categoria.value.trim(), raras); },
       })),
   });
 }
 
-function revisar(lineas, sitio, categoria) {
+function revisar(lineas, sitio, categoria, raras) {
   const existente = (l) => articulos().find((p) => p.location === sitio && !p.unplaced && comparable(p.name) === comparable(l.nombre));
   const filas = h('div', { class: 'pila' });
   const pintar = () => {
@@ -55,7 +55,9 @@ function revisar(lineas, sitio, categoria) {
   pintar();
   const v = ventana({
     titulo: 'Revisar', clase: 'alta', cerrarFuera: false, protegida: true, tocada: true,
-    cuerpo: h('div', { class: 'pila' }, pista(`Van a ${m.SITIOS[sitio].nombre}${categoria ? ` · ${categoria}` : ''}. Corrige lo que haga falta.`), filas),
+    cuerpo: h('div', { class: 'pila' },
+      raras.length > 0 && h('p', { class: 'aviso-precio' }, `⚠️ No he entendido ${plural(raras.length, 'línea')}: ${raras.join(' / ')}`),
+      pista(`Van a ${m.SITIOS[sitio].nombre}${categoria ? ` · ${categoria}` : ''}. Corrige lo que haga falta.`), filas),
     pie: [boton('', () => v.salir(), 'Cancelar'), anadir],
   });
 }
