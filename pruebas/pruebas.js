@@ -1,6 +1,7 @@
 // Pruebas de la lógica. Se abren en el navegador (/pruebas/) y no tocan tus datos.
 
 import * as m from '../js/datos/modelo.js';
+import { juntar, igual as dicenLoMismo } from '../js/datos/juntar.js';
 import { corta, errorCaducidad, errorDias, sumarDias, diasHasta, hoy, moverMes, textoQuedan } from '../js/util/fechas.js';
 import { aNumero, errorPrecio, errorUnidades, leerApuntes, limpiarNombre, mismoNombre, parecidos, precioDeCampo } from '../js/util/texto.js';
 import { emojiDe, pasilloDe } from '../js/datos/clasificar.js';
@@ -394,6 +395,41 @@ prueba('lo que no es un código de producto no se guarda', () => {
 prueba('un código guardado con «EAN-» pierde el prefijo y los demás no cambian', () => igual(
   p({ codes: [{ code: 'EAN-8410000000009', qty: 2 }, { code: 'EAN-123', qty: 1 }, { code: 'https://x.es', qty: 1 }] }).codes,
   [{ code: '8410000000009', qty: 2 }, { code: 'EAN-123', qty: 1 }, { code: 'https://x.es', qty: 1 }]));
+
+prueba('juntar: si nadie más ha cambiado nada, sale lo nuevo tal cual', () => {
+  const base = p({ quantity: 2, lots: [lote(2, 5)] });
+  const nuevo = m.sumar(base, 1);
+  igual(juntar(base, nuevo, { ...base, lots: [{ ...lote(2, 5), approx: false }], price: undefined }) === nuevo, true);
+  igual([dicenLoMismo({ a: 1, b: undefined }, { a: 1 }), dicenLoMismo({ a: 1 }, { a: 2 })], [true, false]);
+});
+prueba('juntar: dos cambios a la vez se conservan los dos', () => {
+  const abierto = { openedAt: hoy(), expiry: sumarDias(3) };
+  const base = p({ quantity: 5, lots: [{ ...lote(2, 5), approx: true }, lote(2, 5)], opened: [abierto], codes: [{ code: 'a', qty: 1 }], aliases: ['x'], price: 2, packs: { x: 1 } });
+  const nuevo = { ...base, name: 'Leche entera', quantity: 6, lots: [{ ...lote(3, 5), approx: true }, lote(2, 5)], opened: [abierto, abierto], codes: [{ code: 'a', qty: 6 }], aliases: [], price: 12, priceUnits: 6, packs: { x: 6 } };
+  const actual = { ...base, quantity: 4, lots: [{ ...lote(2, 5), approx: true }, lote(1, 5)], codes: [...base.codes, { code: 'b', qty: 1 }], aliases: ['x', 'y'], price: 3, packs: { x: 1, y: 2 }, min: 4 };
+  const r = juntar(base, nuevo, actual);
+  igual([r.name, r.min, r.quantity, r.lots.map((l) => [l.qty, !!l.approx]), r.opened.length, r.codes, r.aliases, r.price, r.priceUnits, r.packs],
+    ['Leche entera', 4, 5, [[3, true], [1, false]], 2, [{ code: 'a', qty: 6 }, { code: 'b', qty: 1 }], ['y'], 12, 6, { x: 6, y: 2 }]);
+  igual(juntar(p({ quantity: 3 }), p({ quantity: 0 }), p({ quantity: 1 })).quantity, 0);
+});
+prueba('juntar: las líneas repetidas de una compra se cuentan', () => {
+  const [pan, sal, col] = ['Pan', 'Sal', 'Col'].map((name) => ({ name, qty: 1, price: 1 }));
+  const junta = (b, n, a) => juntar({ lines: b }, { lines: n }, { lines: a }).lines.map((l) => `${l.name} ${l.price}`);
+  igual(junta([pan, pan], [pan], [pan, pan, sal]), ['Pan 1', 'Sal 1']);
+  igual(junta([pan], [{ ...pan, price: 2 }, col], [{ ...pan, price: 3 }, sal]), ['Sal 1', 'Pan 2', 'Col 1']);
+});
+prueba('juntar: borrar gana a editar, salvo que hayan entrado más unidades', () => {
+  const base = p({ quantity: 1 });
+  igual([juntar(base, { ...base, name: 'Otra' }, null) === undefined, juntar(base, null, p({ quantity: 4 }))], [true, null]);
+  igual([4, 1].map((quantity) => juntar(base, null, p({ quantity, min: 3 }), { siVacio: true })?.quantity ?? null), [3, null]);
+});
+prueba('deshacer respeta lo que ha cambiado después', () => {
+  const antes = p({ quantity: 1, price: 1 });
+  const guardado = { ...antes, quantity: 3, price: 5, priceUnits: 2 };
+  const r = juntar(guardado, antes, { ...guardado, quantity: 2, name: 'Otra', priceUnits: 3 }, { deshacer: true });
+  igual([r.quantity, r.name, r.price, r.priceUnits], [0, 'Otra', 5, 3]);
+  igual([juntar(guardado, null, antes, { deshacer: true }), juntar(guardado, antes, null, { deshacer: true })].map((x) => x === undefined), [true, true]);
+});
 
 let mal = 0;
 const lista = document.querySelector('#lista');

@@ -5,7 +5,7 @@ import { mensaje, ventana, hacer, elegir, avisar, camposBien } from '../util/dia
 import { COMA, euros, leerApuntes, MAX_UNIDADES, plural, porNombre, simple, enCampo, errorPrecio, precioDeCampo } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { PASILLOS, ORDEN_PASILLOS, pasilloDe } from '../datos/clasificar.js';
-import { productos, articulos, ajuste, guardarProducto } from '../datos/estado.js';
+import { productos, articulos, ajuste, buscarProducto, guardar as guardarEn } from '../datos/estado.js';
 import * as acciones from '../acciones.js';
 import { compartirTexto } from '../servicios/compartir.js';
 import { ir } from '../navegacion.js';
@@ -79,16 +79,18 @@ function cantidadYPrecio(p) {
   const cantidad = campoNumero({ valor: m.cantidadLista(p), min: 1, nombre: 'Cantidad' });
   const unidad = p.varies ? p.price : m.precioUd(p);
   const precio = conAviso(h('input', { inputMode: 'decimal', value: enCampo(unidad), placeholder: '0,00' }), (x) => errorPrecio(x, unidad));
-  const guardar = () => {
+  const guardar = async () => {
     if (!camposBien(v.el)) return;
-    v.cerrar();
+    const n = cantidad.leer() || 1;
+    // Si no la has tocado y ha cambiado en otra ventana, vale la de allí.
+    const ajena = n === m.cantidadLista(p) && buscarProducto(p.id)?.listQty !== p.listQty;
     const nuevo = precioDeCampo(precio.value, unidad);
-    hacer([guardarProducto({
+    if (await hacer([guardarEn('productos', {
       ...p,
       name: (p.freeText && nombre.value.trim()) || p.name,
-      listQty: cantidad.leer() || 1,
+      listQty: ajena ? p.listQty : n,
       ...(nuevo !== unidad && { price: nuevo, priceUnits: undefined }),
-    })]);
+    }, p)])) v.cerrar();
   };
   const v = ventana({
     titulo: p.freeText ? 'Editar' : p.name, clase: 'pequena',

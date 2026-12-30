@@ -41,11 +41,12 @@ export function camposReparto(total, datos = {}, exacto = () => false) {
   };
 }
 
-export async function pedirReparto(titulo, total, datos, aceptar, exacto = false) {
+/** guardar(lo escrito): si no lo consigue (devuelve null), la ventana sigue abierta. */
+export async function pedirReparto(titulo, total, datos, aceptar, { exacto = false, guardar = () => true } = {}) {
   const campos = camposReparto(() => total, datos, () => exacto);
   const v = ventana({
     titulo, clase: 'pequena', cuerpo: campos.el,
-    pie: [boton('', () => v.cerrar(), 'Cancelar'), boton('primario', () => { if (camposBien(v.el)) v.cerrar(campos.leer()); }, aceptar)],
+    pie: [boton('', () => v.cerrar(), 'Cancelar'), boton('primario', async () => { if (camposBien(v.el) && await guardar(campos.leer())) v.cerrar(campos.leer()); }, aceptar)],
   });
   return (await v.cerrado) ?? null;
 }

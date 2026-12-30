@@ -5,7 +5,7 @@ import { ventana, avisar, confirmar, elegir, mensaje, hacer } from '../util/dial
 import { comparable, limpiarNombre, parecidos } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { articulos, guardarProducto } from '../datos/estado.js';
-import { gastarUnidades, sumarUnidades } from '../acciones.js';
+import { gastarUnidades, sumarUnidades, vigente } from '../acciones.js';
 import { escanearSeguido } from '../servicios/escaner.js';
 import { buscarEnCatalogo } from '../servicios/catalogo.js';
 import { traerFoto } from '../servicios/fotos.js';
@@ -35,7 +35,8 @@ const conCodigo = (codigo) => articulos()
 async function elegirSitio(titulo, lista) {
   if (lista.length < 2) return lista[0];
   const id = await elegir(titulo, lista.map((p) => [p.id, `${sitio(p)}`, `${p.name} · hay ${p.quantity}`]));
-  return lista.find((p) => p.id === id);
+  const elegido = lista.find((p) => p.id === id);
+  return elegido && vigente(elegido);
 }
 
 /** ¿El código es de algo que entró por un ticket y aún no tenía código? Lo une. */
@@ -47,25 +48,27 @@ async function enlazarPendiente(leido, ficha, ninguno) {
     ...[...antes, ...pendientes.filter((p) => !antes.includes(p))].slice(0, 12).map((p) => [p.id, p.name, `${p.quantity} ud.`]),
     ['no', ninguno],
   ], `${ficha ? `Has escaneado: ${ficha.name}. ` : ''}Estos entraron con una compra y no tienen código. Si eliges uno, la próxima vez lo reconoceré.`);
-  let p = pendientes.find((x) => x.id === id);
-  if (!p) return id === 'no' ? null : 'cancelado';
+  const elegido = pendientes.find((x) => x.id === id);
+  if (!elegido) return id === 'no' ? null : 'cancelado';
   // ¿Entró como «1 pack»? Si el código trae varias, se pueden contar sueltas.
-  const enPacks = Math.max(1, ...Object.values(p.packs ?? {}));
-  let trae = enPacks;
-  if (enPacks === 1 && ficha?.units > 1 && await confirmar(
-    `Según el catálogo, este código trae ${ficha.units} unidades y en casa constan ${p.quantity}. ¿Las cuento sueltas? Quedarán ${m.cerradas(p) * ficha.units + p.opened.length}.`,
+  const enPacks = (x) => Math.max(1, ...Object.values(x.packs ?? {}));
+  const sueltas = enPacks(elegido) === 1 && ficha?.units > 1 && await confirmar(
+    `Según el catálogo, este código trae ${ficha.units} unidades y en casa constan ${elegido.quantity}. ¿Las cuento sueltas? Quedarán ${m.cerradas(elegido) * ficha.units + elegido.opened.length}.`,
     { titulo: '¿Es un pack?', aceptar: 'Contar sueltas', cancelar: 'Dejarlo así' },
-  )) {
-    trae = ficha.units;
-    p = m.desempaquetar(p, trae);
-  }
+  );
+  const foto = ficha?.image && !elegido.image && ((await traerFoto(ficha.image)) ?? ficha.image);
+  // Ya no hay más esperas: se parte de cómo está ahora.
+  let p = vigente(elegido);
+  if (!p) return 'cancelado';
+  if (sueltas && enPacks(p) === 1) p = m.desempaquetar(p, ficha.units);
+  const trae = sueltas ? ficha.units : enPacks(p);
   if (leido.expiry) p = m.confirmarFecha(p, Math.min(trae, m.cerradas(p)), leido.expiry);
   // Si conserva el nombre abreviado del ticket, el del catálogo es mejor.
   const abreviado = ficha && p.aliases.some((a) => comparable(limpiarNombre(a)) === comparable(p.name));
   return {
-    ...p, pending: false, codes: [{ code: leido.code, qty: trae }],
+    ...p, pending: false, codes: [...p.codes.filter((c) => c.code !== leido.code), { code: leido.code, qty: trae }],
     ...(abreviado && { name: ficha.name, aliases: [...new Set([...p.aliases, p.name])] }),
-    ...(ficha?.image && !p.image && { image: (await traerFoto(ficha.image)) ?? ficha.image }),
+    ...(foto && !p.image && { image: foto }),
   };
 }
 
@@ -81,7 +84,7 @@ export async function gastarCodigo(leido) {
   mensaje('Buscando el código…');
   const p = await enlazarPendiente(leido, await buscarEnCatalogo(leido.code), 'Ninguno de estos');
   if (p === 'cancelado') return undefined;
-  if (p) return hacer([guardarProducto(m.gastar(p, 1, { abiertasPrimero: true }))], `−1 ${p.name}`);
+  if (p) return hacer([guardarProducto(m.gastar(p, 1, { abiertasPrimero: true }))], p.quantity ? `−1 ${p.name}` : `Código unido a «${p.name}» · ya estaba a cero`);
   return mensaje('No tengo ese código en casa.', { acciones: [['➕ Añadirlo', () => anadirCodigo(leido)]] });
 }
 
@@ -92,7 +95,7 @@ export async function anadirCodigo(leido) {
   if (todos.length) {
     const p = await elegirSitio('¿Dónde lo guardas?', todos);
     if (!p) return;
-    const n = p.codes.find((c) => c.code === leido.code).qty;
+    const n = p.codes.find((c) => c.code === leido.code)?.qty ?? 1;
     await sumarUnidades(p, n, { caducidad: leido.expiry, precio: leido.price });
     return;
   }

@@ -6,7 +6,7 @@ Pruebas hechas el 25-12-2026 en el ordenador, con la pantalla a tamaño de móvi
 - **42** son fallos reales. Se arreglan con **14 correcciones**, porque muchos comparten causa.
 - **9** parecían fallos y no lo son: el navegador o la propia app ya los frenan, o el resultado es razonable (27, 36, 38, 39, 44, 46, 47, 57 y 58).
 
-Los seis graves (1 a 6) están corregidos en la 1.2. El 7, 8, 9, 10 y 12 están corregidos en la 1.5. Siguen igual el 11, el 13 y el 14, por decisión del usuario. El número entre paréntesis es el de la prueba.
+Los seis graves (1 a 6) están corregidos en la 1.2. El 7, 8, 9, 10 y 12 están corregidos en la 1.5. El 11 y el 13 están corregidos en la rama `fase-3-guardado`, sin publicar. Sigue igual el 14, por decisión del usuario. El número entre paréntesis es el de la prueba.
 
 ## Graves: pierdes algo o las cuentas salen mal sin que te enteres
 
@@ -33,15 +33,15 @@ Los seis graves (1 a 6) están corregidos en la 1.2. El 7, 8, 9, 10 y 12 están 
    *Corrección:* entender números en palabras y de tres cifras, separar por comas y reconocer singular y plural.
 10. **Corregido. Respuestas de la IA con adornos** (70). Con negritas, numeración o cabecera se pierden líneas o se cuela basura.
     *Corrección:* limpiar esos adornos antes de leer.
-11. **«Deshacer» deshace de más** (82). Si después cambiaste otra cosa del mismo producto, también la borra.
-    *Corrección:* deshacer solo aquel cambio o retirar el botón cuando haya otro posterior.
+11. **Corregido (sin publicar). «Deshacer» deshace de más** (82). Si después cambiaste otra cosa del mismo producto, también la borra.
+    *Corrección:* deshace solo aquel cambio y respeta lo posterior. Si no puede, no toca nada y dice «No se puede deshacer: ha cambiado después».
 12. **Corregido. Códigos que no son de producto** (83, 84, 85). Acepta texto, códigos mal leídos y el QR de cualquier web.
     *Corrección:* comprobar que el código es válido y, si no, decir «Este QR no trae datos del producto. Prueba con el código de barras». Además, los QR con caducidad la perdían si iba en la ruta del enlace, detrás de otro dato o con un prefijo del lector: ahora se lee.
 
 ## Leves
 
-13. **El producto cambia mientras lo editas** (63, 64). Al guardar se pisa el cambio, o reaparece algo borrado. Se ha simulado; no se ha probado con dos ventanas de verdad.
-    *Corrección:* al guardar, comprobar si cambió y conservar lo último.
+13. **Corregido (sin publicar). El producto cambia mientras lo editas** (63, 64). Al guardar se pisa el cambio, o reaparece algo borrado.
+    *Corrección:* al guardar se juntan los dos cambios; si los dos tocan lo mismo, vale el último. Lo borrado no reaparece: avisa y la ventana sigue abierta. Probado con dos ventanas de verdad.
 14. **Botones pequeños** (93). Los de + y − miden 32 puntos; para dedos grandes conviene un mínimo de 44.
     *Corrección:* agrandarlos en el rediseño.
 

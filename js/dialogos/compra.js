@@ -55,9 +55,11 @@ export function corregirCompra(c) {
       if (p) productos.set(p.id, m.corregirPrecio(p, original, nueva, comparable(original.name)));
       return nueva;
     });
+    aceptar.disabled = true; // dos toques seguidos añadirían dos veces las líneas nuevas
     if (await hacer([
-      guardar('compras', { ...c, date: fecha.value || c.date, lines }),
+      guardar('compras', { ...c, date: fecha.value || c.date, lines }, c),
       ...[...productos.values()].map(guardarProducto),
     ], 'Compra corregida')) v.cerrar();
+    else resumen();
   }
 }

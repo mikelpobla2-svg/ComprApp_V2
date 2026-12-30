@@ -42,22 +42,35 @@ export async function leerTodo() {
 }
 
 /**
- * Guarda una lista de cambios { almacen, id, valor } (valor null = borrar).
- * O se guardan todos o no se guarda ninguno.
+ * Lee y guarda en una sola operación, sin que otra ventana pueda cambiar nada en medio.
+ * decidir(leer) devuelve los cambios { almacen, id, valor } (valor null = borrar); leer(almacen)
+ * da todo el almacén y leer(almacen, id), un dato. O se guardan todos o no se guarda ninguno.
  */
-export async function escribir(cambios) {
+export async function cambiar(almacenes, decidir) {
   const bd = await abrir();
-  const tx = bd.transaction([...new Set(cambios.map((c) => c.almacen))], 'readwrite');
+  const tx = bd.transaction(almacenes, 'readwrite');
   const fin = new Promise((ok, mal) => {
     tx.oncomplete = ok;
     tx.onerror = tx.onabort = () => mal(tx.error ?? new Error('No se ha podido guardar'));
   });
-  for (const { almacen, id, valor } of cambios) {
-    if (valor === null) tx.objectStore(almacen).delete(id);
-    else tx.objectStore(almacen).put(valor);
+  fin.catch(() => {}); // si falla antes de esperarla, el error que cuenta es el otro
+  try {
+    const cambios = await decidir((almacen, id) =>
+      promesa(id === undefined ? tx.objectStore(almacen).getAll() : tx.objectStore(almacen).get(id)));
+    for (const { almacen, id, valor } of cambios) {
+      if (valor === null) tx.objectStore(almacen).delete(id);
+      else tx.objectStore(almacen).put(valor);
+    }
+    await fin;
+    return cambios;
+  } catch (e) {
+    try { tx.abort(); } catch { /* ya estaba cerrada */ }
+    throw e;
   }
-  return fin;
 }
+
+/** Guarda esos cambios tal cual. */
+export const escribir = (cambios) => cambiar([...new Set(cambios.map((c) => c.almacen))], () => cambios);
 
 /**
  * Lee la base de datos de la app Nevera si existe en este mismo navegador.

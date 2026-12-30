@@ -1,8 +1,7 @@
 // Ventanas, preguntas y avisos con el estilo de la app.
 
 import { h, boton, conAviso } from './dom.js';
-import { aplicar, buscarProducto } from '../datos/estado.js';
-import { exceso } from '../datos/modelo.js';
+import { aplicar, Rechazo } from '../datos/estado.js';
 
 /**
  * Abre una ventana. Devuelve { el, cerrar(valor), cerrado } donde "cerrado" es
@@ -149,7 +148,7 @@ export function mensaje(texto, { deshacer, acciones = [] } = {}) {
   caja.replaceChildren(
     h('span', {}, texto),
     ...acciones.map((a) => opcion(...a)),
-    ...(deshacer?.length ? [opcion('Deshacer', () => aplicar(deshacer))] : []),
+    ...(deshacer?.length ? [opcion('Deshacer', () => deshacerCambios(deshacer))] : []),
   );
   // Con la cámara abierta, el mensaje va dentro: si no, quedaría tapado.
   (document.querySelector('dialog.escaner[open]') ?? document.body).append(caja);
@@ -158,22 +157,29 @@ export function mensaje(texto, { deshacer, acciones = [] } = {}) {
   reloj = setTimeout(ocultarMensaje, deshacer || acciones.length ? 7000 : 3500);
 }
 
+const noGuardado = (e) => {
+  console.error(e);
+  return avisar('No se ha podido guardar el cambio. Puede que el móvil no tenga espacio libre.', 'No guardado');
+};
+
+async function deshacerCambios(cambios) {
+  try {
+    await aplicar(cambios, { deshacer: true });
+  } catch (e) {
+    if (e instanceof Rechazo) mensaje(e.message);
+    else await noGuardado(e);
+  }
+}
+
 /** Aplica cambios y muestra el mensaje con su "Deshacer". Devuelve null si no se ha guardado. */
 export async function hacer(cambios, texto, opciones = {}) {
-  const deProducto = cambios.filter((c) => c.almacen === 'productos');
-  const pega = exceso(deProducto.map((c) => buscarProducto(c.id)).filter(Boolean), deProducto.map((c) => c.valor).filter(Boolean));
-  if (pega) {
-    await avisar(`${pega} No he guardado nada: corrígelo y vuelve a intentarlo.`, 'Demasiado');
-    return null;
-  }
   try {
     const deshacer = await aplicar(cambios);
     if (texto) mensaje(texto, { ...opciones, deshacer });
-    else ocultarMensaje(); // un "Deshacer" anterior ya no sería fiable
+    else ocultarMensaje(); // el "Deshacer" que hubiera era de otra cosa
     return deshacer;
   } catch (e) {
-    console.error(e);
-    await avisar('No se ha podido guardar el cambio. Puede que el móvil no tenga espacio libre.', 'No guardado');
+    await (e instanceof Rechazo ? avisar(e.message, e.titulo) : noGuardado(e));
     return null;
   }
 }

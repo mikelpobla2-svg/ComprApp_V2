@@ -50,7 +50,9 @@ function revisar(lineas, sitio, categoria, raras) {
         : m.sumar(m.producto({ id: m.nuevoId(), name: l.nombre.trim(), location: sitio, quantity: 0, min: l.n > 1 ? 1 : 0, category: categoria || undefined }), l.n);
       cambiados.set(p.id, p);
     }
+    anadir.disabled = true; // dos toques seguidos sumarían dos veces
     if (await hacer([...cambiados.values()].map(guardarProducto), `${plural(cambiados.size, 'producto')} en ${m.SITIOS[sitio].nombre}`)) v.cerrar();
+    else anadir.disabled = false;
   }, 'Añadir');
   pintar();
   const v = ventana({

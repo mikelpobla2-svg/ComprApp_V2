@@ -47,7 +47,8 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 | Carpeta | Qué hay |
 |---|---|
 | `js/datos/modelo.js` | Reglas puras (sumar, gastar, abrir, mover, lista). Nunca modifican el objeto recibido. |
-| `js/datos/estado.js` | Datos en memoria y `aplicar(cambios)`: guarda todo o nada y devuelve cómo deshacerlo. |
+| `js/datos/estado.js` | Datos en memoria y `aplicar(cambios)`: junta cada cambio con lo que haya guardado en ese momento, guarda todo o nada y devuelve cómo deshacerlo. |
+| `js/datos/juntar.js` | Regla pura para que un cambio no pise a otro: `juntar(base, nuevo, actual)`. |
 | `js/datos/bd.js`, `copia.js` | IndexedDB; copias, importación y lectura de Nevera. |
 | `js/acciones.js` | Lo que hace el usuario: guarda, avisa y ofrece Deshacer. |
 | `js/pantallas/` | Una función por pantalla que devuelve título y contenido. `app.js` la repinta al cambiar algo. |
@@ -56,7 +57,15 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 | `js/util/` | `h()` crea elementos (el texto nunca se interpreta como HTML), ventanas, fechas, texto. |
 | `css/cocina.css`, `cocina-dibujo.js` | La cocina de inicio, recuperada de Nevera. |
 
-Todo cambio de datos pasa por `aplicar()` o `hacer()`. Las fechas son textos `AAAA-MM-DD`.
+Todo cambio de datos pasa por `aplicar()` o `hacer()`:
+
+- `base` es el dato del que se partía. Sin ella, vale lo que hay en memoria. Una ventana que se queda abierta con datos antiguos debe pasarla: `guardar(almacén, nuevo, base)`.
+- Si una acción pregunta o espera algo, vuelve a leer el producto con `vigente()` justo antes de calcular.
+- Se aplica la diferencia: dos guardados iguales seguidos sumarían dos veces. Los botones de guardar se bloquean mientras guardan.
+- Borrar gana a editar (`Rechazo`). `cambiarProducto(id, null)` borra solo si no han entrado más unidades; `borrar()`, siempre.
+- Las copias se importan con `{ exacto: true }`, sin juntar nada.
+
+ Las fechas son textos `AAAA-MM-DD`.
 
 **Antes de cada commit**: `herramientas/preparar.ps1`. Genera `sw-archivos.js`; sin él los móviles siguen con la versión anterior.
 

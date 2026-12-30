@@ -7,7 +7,7 @@ import { comparable, enCampo, enteroDe, errorPrecio, errorUnidades, euros, parec
 import * as m from '../datos/modelo.js';
 import { diasQueDura, fiabilidad } from '../datos/caducidades.js';
 import { emojiDe, pasilloDe, PASILLOS, ORDEN_PASILLOS } from '../datos/clasificar.js';
-import { articulos, categorias, compras, guardarProducto } from '../datos/estado.js';
+import { articulos, categorias, compras, guardar as guardarEn } from '../datos/estado.js';
 import { sumarUnidades, eliminar } from '../acciones.js';
 import { pantallaActual } from '../navegacion.js';
 import { elegirFoto, fotoDeProducto, traerFoto } from '../servicios/fotos.js';
@@ -258,7 +258,13 @@ export function abrirFormulario(original, borrador = {}) {
 
   // ---------- Montaje ----------
   const zonaCaducidad = h('div', { class: 'pila' }, zonaLotes, h('label', {}, textoFecha, fechaNueva));
-  const formulario = h('form', { class: 'pila', id: 'form-producto', noValidate: true, onsubmit: (e) => { e.preventDefault(); guardar(); } },
+  let guardando = false;
+  const formulario = h('form', { class: 'pila', id: 'form-producto', noValidate: true, onsubmit: async (e) => {
+    e.preventDefault();
+    if (guardando) return; // dos toques seguidos sumarían dos veces
+    guardando = true;
+    try { await guardar(); } finally { guardando = false; }
+  } },
     h('div', { class: 'identidad' }, avatar, nombre),
     h('datalist', { id: 'nombres' }, [...new Set(articulos().map((x) => x.name))].map((x) => h('option', { value: x }))),
     similares,
@@ -360,7 +366,7 @@ export function abrirFormulario(original, borrador = {}) {
       skipList: entran > 0 ? false : p.skipList,
       pending: false, unplaced: false, ephemeral: false, expiry: undefined,
     });
-    if (await hacer([guardarProducto(nuevo)], original ? `«${texto}» guardado` : `«${texto}» añadido a ${m.SITIOS[sitio].nombre}`)) v.cerrar();
+    if (await hacer([guardarEn('productos', nuevo, original)], original ? `«${texto}» guardado` : `«${texto}» añadido a ${m.SITIOS[sitio].nombre}`)) v.cerrar();
     return undefined;
   }
 }

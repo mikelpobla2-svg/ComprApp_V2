@@ -135,8 +135,9 @@ function cambiosPara(datos, sustituir) {
  * Antes guarda cómo estaba todo, para poder volver atrás desde Opciones.
  */
 export async function importarCopia(copia, { sustituir = false } = {}) {
+  await estado.cargar(); // por si otra ventana ha guardado algo hace un instante
   await estado.ponerAjuste('antesDeImportar', { cuando: new Date().toISOString(), copia: crearCopia() });
-  await estado.aplicar(cambiosPara(copia, sustituir));
+  await estado.aplicar(cambiosPara(copia, sustituir), { exacto: true });
   if (copia.pasillos) await estado.ponerAjuste('pasillos', copia.pasillos);
   // Se vuelve a leer del disco para comprobar lo que de verdad ha quedado guardado.
   await estado.cargar();
@@ -154,9 +155,10 @@ export async function importarCopia(copia, { sustituir = false } = {}) {
 export const copiaAnterior = () => estado.ajuste('antesDeImportar');
 
 export async function deshacerImportacion() {
+  await estado.cargar();
   const { copia } = copiaAnterior();
   const antes = { productos: copia.products, compras: copia.purchases, categorias: copia.categories, bajas: copia.waste };
-  await estado.aplicar(cambiosPara(antes, true));
+  await estado.aplicar(cambiosPara(antes, true), { exacto: true });
   await estado.ponerAjuste('antesDeImportar', null, { refrescar: true });
 }
 

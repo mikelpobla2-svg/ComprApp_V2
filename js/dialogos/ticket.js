@@ -1,7 +1,7 @@
 // Importar un ticket: cada línea se une a un producto (o crea uno nuevo) y se guarda todo de una vez.
 
 import { h, boton, conAviso, pista } from '../util/dom.js';
-import { ventana, camposBien, elegir, hacer } from '../util/dialogo.js';
+import { ventana, avisar, camposBien, elegir, hacer } from '../util/dialogo.js';
 import { errorCaducidad, errorDias, hoy, larga, sumarDias } from '../util/fechas.js';
 import { comparable, errorUnidades, euros, limpiarNombre, MAX_PRECIO, nombreBonito, parecidos, plural, porNombre } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
@@ -226,6 +226,10 @@ function revisar(leidas, extra) {
       ], `Ese día ya hay una compra parecida${misma.name ? ` («${misma.name}»)` : ''} de ${euros(m.totalCompra(misma))}.`);
       if (!que) return;
       if (que === 'otra') misma = undefined;
+      else {
+        misma = compras().find((c) => c.id === misma.id);
+        if (!misma) { await avisar('Esa compra se ha borrado mientras tanto. No he guardado nada: vuelve a tocar Guardar.', 'Ya no está'); return; }
+      }
     }
     const sobran = quitarSobras.checked ? sobras() : [];
     const { cambiados, compra } = m.entradaDeTicket(articulos(), activas(), { dia: dia(), misma, mismoEn, bolsas: extra.bolsas });
@@ -237,7 +241,10 @@ function revisar(leidas, extra) {
         : apuntarCompra('ticket', compra, { fecha: dia(), ...reparto.leer() }),
     ];
     // Si no se ha podido guardar, la ventana sigue abierta con todo lo corregido.
-    if (!(await hacer(cambios, `Compra guardada: ${plural(compra.length, 'línea')}`))) return;
+    aceptar.disabled = true; // dos toques seguidos la guardarían dos veces
+    const guardada = await hacer(cambios, `Compra guardada: ${plural(compra.length, 'línea')}`);
+    aceptar.disabled = false;
+    if (!guardada) return;
     v.cerrar();
     await ponerAjuste(PEGADO, '');
   }
