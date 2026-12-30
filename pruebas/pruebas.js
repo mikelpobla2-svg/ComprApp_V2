@@ -11,6 +11,7 @@ import { PEDIR_TICKET } from '../js/servicios/instrucciones-ia.js';
 import { elMejor, leerCodigo, unidadesDe, unidadesDeTicket } from '../js/servicios/codigos.js';
 import { leerRespuesta, textoRecetas } from '../js/servicios/ia.js';
 import { leerCopia } from '../js/datos/copia.js';
+import { apuntar, conPendientes, resolver } from '../js/datos/casa.js';
 import { esPosterior } from '../js/dialogos/novedades.js';
 import { NOVEDADES, VERSION } from '../js/ayuda.js';
 
@@ -433,6 +434,33 @@ prueba('deshacer respeta lo que ha cambiado después', () => {
 
 let mal = 0;
 const lista = document.querySelector('#lista');
+// ---------- La casa compartida ----------
+const gasto = (de, a, id = 'x') => apuntar([{ almacen: 'productos', id, actual: p({ id, quantity: de }), valor: p({ id, quantity: a }) }]);
+const enServidor = (q, mas = {}) => p({ quantity: q, ...mas });
+prueba('casa: un cambio se aplica una vez, aunque se repita', () => {
+  const g = gasto(5, 4);
+  const [uno] = resolver(g, () => enServidor(3)).escribir;
+  igual([uno.valor.quantity, uno.valor.hechos], [2, [g.marca]]);
+  igual(resolver(g, () => uno.valor).escribir, []);
+});
+prueba('casa: lo mío pendiente se suma a lo que llega, y no dos veces', () => {
+  const [g, h] = [gasto(5, 4), gasto(4, 3)];
+  igual(conPendientes('productos', 'x', enServidor(9), [g, h]).quantity, 7);
+  igual(conPendientes('productos', 'x', enServidor(8, { hechos: [g.marca] }), [g, h]).quantity, 7);
+  igual(conPendientes('productos', 'x', enServidor(7, { hechos: [h.marca] }), [g, h]).quantity, 7);
+});
+prueba('casa: si el producto se ha borrado, se guarda el resto y se dice', () => {
+  const dos = { ...gasto(5, 4), cambios: [...gasto(5, 4).cambios, ...gasto(2, 1, 'y').cambios] };
+  const r = resolver(dos, (_, id) => (id === 'y' ? p({ id, quantity: 2 }) : null));
+  igual([r.escribir.map((c) => [c.id, c.valor.quantity]), r.perdidos.map((c) => c.name)], [[['y', 1]], ['Leche']]);
+});
+prueba('casa: la foto va aparte, con su huella en el producto', () => {
+  const foto = 'data:image/png;base64,AAAA';
+  const g = apuntar([{ almacen: 'productos', id: 'x', actual: p(), valor: p({ image: foto }) }]);
+  const { valor } = g.cambios[0];
+  igual([valor.image, g.fotos[valor.foto]], [undefined, foto]);
+});
+
 for (const [nombre, fn] of pruebas) {
   const li = document.createElement('li');
   try {

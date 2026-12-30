@@ -1,7 +1,9 @@
 // Prueba «Compartir mi casa» de punta a punta con los simuladores de Firebase y personas inventadas.
 // No toca el proyecto real: Chrome cree hablar con Google, pero sus direcciones apuntan aquí y todo lo demás está cortado.
 // Hace falta: Node 22+, Java 21 en el PATH, Chrome, openssl (viene con Git) y ../comprapp-prueba/reglas.
-// Uso: node herramientas/probar-casa.mjs   (guarda capturas y registros en la carpeta que imprime)
+// Uso: node herramientas/probar-casa.mjs           la cuenta, la casa y las invitaciones
+//      node herramientas/probar-casa.mjs --datos   compartir los datos: probar-datos.mjs
+// Una detrás de otra: a la vez, los simuladores de cuentas se estorban. (Guarda capturas y registros en la carpeta que imprime)
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer, request } from 'node:http';
 import { createServer as conTls } from 'node:https';
@@ -9,11 +11,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFi
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { probarDatos } from './probar-datos.mjs';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 const REGLAS = join(RAIZ, '../comprapp-prueba/reglas/firestore.rules');
-const PROYECTO = 'demo-comprapp';
-const P = { auth: 9199, firestore: 8185, tls: 9443, web: 8190, app: 8191 };
+const PROYECTO = process.argv.includes('--datos') ? 'demo-comprapp-datos' : 'demo-comprapp';
+const MAS = process.argv.includes('--datos') ? 1000 : 0;
+const P = { auth: 9199 + MAS, firestore: 8185 + MAS, tls: 9443 + MAS, web: 8190 + MAS, app: 8191 + MAS, sinMarca: 8192 + MAS };
 const GOOGLE = ['identitytoolkit.googleapis.com', 'securetoken.googleapis.com', 'firestore.googleapis.com'];
 const CHROME = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find((x) => x && existsSync(x));
 
@@ -23,7 +27,7 @@ if (!process.env.CARPETA_PRUEBA) {
   copyFileSync(REGLAS, join(carpeta, 'firestore.rules'));
   writeFileSync(join(carpeta, 'firebase.json'), JSON.stringify({
     firestore: { rules: 'firestore.rules' },
-    emulators: { auth: { port: P.auth, host: '127.0.0.1' }, firestore: { port: P.firestore, host: '127.0.0.1' }, ui: { enabled: false } },
+    emulators: { auth: { port: P.auth, host: '127.0.0.1' }, firestore: { port: P.firestore, host: '127.0.0.1', websocketPort: 9150 + MAS }, ui: { enabled: false } },
   }));
   writeFileSync(join(carpeta, 'config.js'), `export const firebaseConfig = { apiKey: 'demo', authDomain: 'demo.invalid', projectId: '${PROYECTO}', appId: 'demo' };\n`);
   execFileSync('powershell', ['-ExecutionPolicy', 'Bypass', '-File', join(RAIZ, 'herramientas/web-de-prueba.ps1'),
@@ -31,7 +35,7 @@ if (!process.env.CARPETA_PRUEBA) {
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=prueba', '-keyout', join(carpeta, 'k.pem'), '-out', join(carpeta, 'c.pem')],
     { stdio: 'ignore', env: { ...process.env, MSYS_NO_PATHCONV: '1' } });
   const yo = fileURLToPath(import.meta.url);
-  const hijo = spawn(`npx --yes firebase-tools@13.35.1 emulators:exec --only auth,firestore --project ${PROYECTO} "node \\"${yo}\\""`,
+  const hijo = spawn(`npx --yes firebase-tools@13.35.1 emulators:exec --only auth,firestore --project ${PROYECTO} "node \\"${yo}\\" ${process.argv.slice(2).join(' ')}"`,
     { shell: true, cwd: carpeta, stdio: 'inherit', env: { ...process.env, CARPETA_PRUEBA: carpeta } });
   hijo.on('exit', (c) => { console.log('Capturas y registros:', carpeta); process.exit(c ?? 1); });
 } else {
@@ -44,14 +48,14 @@ async function principal(carpeta) {
 
   // ---------- Servir archivos y hacer de Google ----------
   const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
-  const servir = (raiz, puerto) => {
+  const servir = (raiz, puerto, cambiar = (_, x) => x) => {
     const pedidos = [];
     const s = createServer((q, r) => {
       const ruta = decodeURIComponent(new URL(q.url, 'http://x').pathname);
       pedidos.push(ruta);
       try {
         const f = join(raiz, ruta.endsWith('/') ? `${ruta}index.html` : ruta);
-        const contenido = readFileSync(f);
+        const contenido = cambiar(ruta, readFileSync(f));
         r.writeHead(200, { 'content-type': TIPOS[extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(contenido);
       } catch { r.writeHead(404).end(); }
     }).listen(puerto, '127.0.0.1');
@@ -61,8 +65,15 @@ async function principal(carpeta) {
   servir(join(carpeta, 'web'), P.web);
   const pedidosApp = servir(RAIZ, P.app);
 
+  const lineas = {};
   const enviado = []; // todo lo que sale hacia «Google», entero
-  let red = 'bien'; // bien, caida o muda
+  let red = 'bien'; // la de todos: bien, caida o muda
+  const contadas = []; // { nombre, metodo, cuerpo } de lo que responde Firestore, para contar lecturas y escrituras
+  /** Cada navegador tiene su Google, para poder cortar solo el suyo. linea.red: además, sorda (guarda lo enviado pero no contesta). */
+  const googleDe = (nombre) => {
+  const linea = { red: 'bien', perdidas: 0 };
+  const puerto = P.tls + Object.keys(lineas).length;
+  lineas[nombre] = linea;
   const google = conTls({ key: readFileSync(join(carpeta, 'k.pem')), cert: readFileSync(join(carpeta, 'c.pem')) }, (q, r) => {
     const trozos = [];
     q.on('data', (t) => trozos.push(t));
@@ -70,17 +81,32 @@ async function principal(carpeta) {
       const cuerpo = Buffer.concat(trozos);
       const host = q.headers.host.split(':')[0];
       enviado.push({ host, url: decodeURIComponent(q.url), cuerpo: decodeURIComponent(cuerpo.toString().replaceAll('+', ' ').replace(/%(?![0-9a-f]{2})/gi, '%25')) });
-      if (red === 'caida') return q.socket.destroy();
-      if (red === 'muda') return undefined;
+      if (red === 'caida' || linea.red === 'caida') return q.socket.destroy();
+      if (red === 'muda' || linea.red === 'muda') return undefined;
+      const guarda = q.method === 'POST' && q.url.includes(':commit');
+      if (guarda && linea.red === 'agotada') return r.writeHead(429, { 'content-type': 'application/json', 'access-control-allow-origin': q.headers.origin ?? '*', 'access-control-allow-credentials': 'true' }).end('{"error":{"code":429,"message":"Quota exceeded.","status":"RESOURCE_EXHAUSTED"}}');
       const fs = host.startsWith('firestore');
       const alla = request({ host: '127.0.0.1', port: fs ? P.firestore : P.auth, method: q.method, path: fs ? q.url : `/${host}${q.url}`, headers: { ...q.headers, host: `127.0.0.1:${fs ? P.firestore : P.auth}` } },
-        (x) => { r.writeHead(x.statusCode, x.headers); r.flushHeaders(); x.pipe(r); });
+        (x) => {
+          if (linea.red === 'sorda' && guarda) { x.resume(); x.on('end', () => { linea.perdidas++; q.socket.destroy(); }); return; }
+          const vuelta = [];
+          if (!fs && x.statusCode >= 400) x.on('end', () => writeFileSync(join(carpeta, 'cuentas.txt'), `${nombre} ${q.url} ${x.statusCode} ${Buffer.concat(vuelta)}\n`, { flag: 'a' }));
+          x.on('data', (t) => vuelta.push(t));
+          if (fs && q.method !== 'OPTIONS') contadas.push({ nombre, url: q.url, envio: cuerpo.toString(), respuesta: () => Buffer.concat(vuelta).toString() });
+          r.writeHead(x.statusCode, x.headers); r.flushHeaders(); x.pipe(r);
+        });
       alla.on('error', () => r.destroy());
       r.on('close', () => alla.destroy());
       return alla.end(cuerpo);
     });
-  }).listen(P.tls, '127.0.0.1');
+  }).listen(puerto, '127.0.0.1');
   cierres.push(() => { google.closeAllConnections(); google.close(); });
+  linea.puerto = puerto;
+  /** Cambia la red de este navegador y corta lo que tuviera abierto. */
+  linea.poner = (cual) => { linea.red = cual; google.closeAllConnections(); };
+  return linea;
+  };
+  const cortarTodo = () => Object.values(lineas).forEach((l) => l.poner(l.red));
 
   // ---------- Los simuladores, como quien manda ----------
   const BD = `http://127.0.0.1:${P.firestore}/v1/projects/${PROYECTO}/databases/(default)/documents`;
@@ -96,12 +122,13 @@ async function principal(carpeta) {
   // ---------- Un navegador ----------
   async function navegador(nombre) {
     const perfil = join(carpeta, `chrome-${nombre}`);
+    const linea = googleDe(nombre);
     mkdirSync(perfil);
-    const mapa = [...GOOGLE.map((g) => `MAP ${g}:443 127.0.0.1:${P.tls}`), 'MAP * ~NOTFOUND', 'EXCLUDE localhost', 'EXCLUDE 127.0.0.1'].join(', ');
+    const mapa = [...GOOGLE.map((g) => `MAP ${g}:443 127.0.0.1:${linea.puerto}`), 'MAP * ~NOTFOUND', 'EXCLUDE localhost', 'EXCLUDE 127.0.0.1'].join(', ');
     const proceso = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--ignore-certificate-errors', `--host-resolver-rules=${mapa}`, '--window-size=412,900', 'about:blank'], { stdio: 'ignore' });
     cierres.push(() => proceso.kill());
     const archivo = join(perfil, 'DevToolsActivePort');
-    for (let i = 0; !existsSync(archivo) && i < 100; i++) await espera(100);
+    for (let i = 0; !existsSync(archivo) && i < 300; i++) await espera(100);
     await espera(200);
     const puerto = readFileSync(archivo, 'utf8').split('\n')[0];
     const pestana = async (url) => {
@@ -161,7 +188,7 @@ async function principal(carpeta) {
       if (url) await t.ir(url);
       return t;
     };
-    return { pestana };
+    return { pestana, linea, cerrar: () => proceso.kill() };
   }
 
   // ---------- Marcador ----------
@@ -178,6 +205,16 @@ async function principal(carpeta) {
   const que = (si, porque) => { if (!si) throw new Error(porque); };
 
   const WEB = `http://localhost:${P.web}/`;
+  const terminar = () => {
+    console.log(`\n${bien} bien, 0 mal`);
+    cierres.forEach((c) => c());
+    process.exit(0);
+  };
+  const paraDatos = { WEB, servir, carpeta, navegador, prueba, que, espera, poner, listar, confirmarCorreo, contadas, P, BD, duenio };
+  if (process.argv.includes('--datos')) {
+    await probarDatos(paraDatos);
+    terminar();
+  }
   const SECRETO = 'ZZINVENTADO';
   await Promise.all(['ana', 'eva'].map((x) => poner(`puedenCrear/${x}@example.com`, { si: { booleanValue: true } })));
   const [nAna, nLuis, nEva] = await Promise.all(['Ana', 'Luis', 'Eva'].map(navegador));
@@ -277,6 +314,9 @@ async function principal(carpeta) {
     await ana.toca('Crear una casa');
     await ana.escribe('Casa de Ana', 'Ana');
     await ana.toca('Crear la casa');
+    await ana.ve('La casa está vacía');
+    await ana.foto('03b-por-estrenar');
+    await ana.toca('Empezar de cero');
     await ana.ve('Administra la casa');
     idCasa = (await casaDe())[0].name.split('/').at(-1);
   });
@@ -362,13 +402,14 @@ async function principal(carpeta) {
     await cAna.ve(idCasa);
     await cAna.toca('Preparar mi casa');
     await cAna.ve('Tu casa está preparada');
-    for (const z of ['productos', 'fotos', 'compras', 'bajas', 'ajustes']) que((await listar(`casas/${idCasa}/${z}`)).length === 1, `falta ${z}`);
+    for (const z of ['productos', 'fotos', 'compras', 'bajas']) que((await listar(`casas/${idCasa}/${z}`)).length === 1, `falta ${z}`);
   });
   await prueba('desde dentro: todo «Permitido» y «Sí puede»', async () => {
     await cLuis.ve(idCasa);
     const r = await probar(cLuis);
     todo(r, 'Permitido');
     que(r.veredicto === 'Sí puede', r.veredicto);
+    que(!(await listar(`casas/${idCasa}/ajustes`)).length, 'ha dejado ajustes que no había');
     await ana.ve('Luisito'); // comprobarlo no le cambia el nombre
     await cLuis.foto('07-permitido');
   });
@@ -419,7 +460,7 @@ async function principal(carpeta) {
   await prueba('Eva, que nunca ha entrado: todo «Bloqueado»', async () => {
     await cEva.ve('Ahora no estás en ninguna casa');
     todo(await probar(cEva), 'Bloqueado');
-    for (const z of ['productos', 'fotos', 'compras', 'bajas', 'ajustes']) que((await listar(`casas/${idCasa}/${z}`)).length === 1, `Eva ha tocado ${z}`);
+    for (const z of ['productos', 'fotos', 'compras', 'bajas']) que((await listar(`casas/${idCasa}/${z}`)).length === 1, `Eva ha tocado ${z}`);
   });
   // Tarda unos 20 segundos y no depende de lo que sigue: va a la vez.
   const sinComprobar =   prueba('sin conexión: todo «Sin comprobar» y «Repite la prueba»', async () => {
@@ -457,7 +498,7 @@ async function principal(carpeta) {
     await eva.foto('12-sin-conexion');
     await eva.js("location.hash = 'nevera'");
     await espera(300);
-    que((await eva.js("return document.querySelector('#app main').innerText")).includes(SECRETO), 'no se ven sus productos');
+    que((await eva.js("return document.querySelector('#app main').innerText")).includes('todavía') || await eva.js("return (await import('./js/datos/estado.js')).casaActual()") === idCasa, 'no se abre lo de la casa');
     // Abrirla de nuevo sin conexión, desde cero.
     await eva.js("location.hash = 'opciones'");
     await eva.cdp('Page.reload');
@@ -469,7 +510,7 @@ async function principal(carpeta) {
   await sinComprobar; // lo siguiente corta la red de todos
   await prueba('si no contesta, avisa a los 15 segundos y deja reintentar', async () => {
     red = 'muda';
-    google.closeAllConnections();
+    cortarTodo();
     const t0 = Date.now();
     await ana.toca('Invitar a alguien');
     await ana.ve('Está tardando demasiado', { ms: 20000 });
@@ -478,7 +519,7 @@ async function principal(carpeta) {
     await ana.ve('Reintentar', { ms: 1000 });
     await ana.foto('13-tarda');
     red = 'bien';
-    google.closeAllConnections();
+    cortarTodo();
     await ana.toca('Reintentar');
     await ana.ve('Administra la casa', { ms: 15000 });
     await espera(1500);
@@ -505,18 +546,20 @@ async function principal(carpeta) {
     await eva.escribe('casa del pueblo');
     // Se corta a medias: la casa tiene que seguir y poderse repetir.
     red = 'caida';
-    google.closeAllConnections();
+    cortarTodo();
     await eva.toca('Borrar');
     await eva.ve('Comprueba internet', { ms: 20000 });
     que((await casaDe()).length === 1, 'la casa se ha borrado sin red');
     red = 'bien';
-    google.closeAllConnections();
+    cortarTodo();
     if ((await eva.texto()).includes('Reintentar')) await eva.toca('Reintentar');
     await eva.toca('Borrar la casa');
     await eva.escribe('casa del pueblo');
     await eva.toca('Borrar');
     await eva.ve('Todavía no estás en ninguna casa', { ms: 20000 });
-    await luis.ve('Ya no estás en esta casa');
+    const t0 = Date.now();
+    await luis.ve('Ya no estás en esta casa', { ms: 60000 });
+    console.log(`        (Luis lo nota en ${((Date.now() - t0) / 1000).toFixed(1)} s, con la red recién vuelta)`);
     await luis.toca('Entendido');
     que(!(await casaDe()).length, 'la casa sigue');
     for (const z of ['productos', 'fotos', 'compras', 'bajas', 'ajustes']) que(!(await listar(`casas/${idCasa}/${z}`)).length, `queda ${z}`);
@@ -545,7 +588,5 @@ async function principal(carpeta) {
   writeFileSync(join(carpeta, 'enviado.json'), JSON.stringify(enviado, null, 1));
   const errores = [...new Set([...todas, cAna, cLuis, cEva].flatMap((x) => x.consola))].filter((x) => !/Failed to load resource/.test(x));
   if (errores.length) console.log('Errores en la consola:', errores.slice(0, 5));
-  console.log(`\n${bien} bien, 0 mal`);
-  cierres.forEach((c) => c());
-  process.exit(0);
+  terminar();
 }

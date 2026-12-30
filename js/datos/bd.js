@@ -1,9 +1,17 @@
 // Base de datos del dispositivo (IndexedDB). Único sitio que habla con ella.
 
-const NOMBRE = 'comprapp';
+import { firebaseConfig } from '../config.js';
+
 const VERSION = 1;
 
 export const ALMACENES = ['productos', 'compras', 'categorias', 'bajas', 'ajustes'];
+
+// Lo mío está siempre en «comprapp». Lo de una casa compartida, en su propia base: aquí se apunta cuál toca abrir.
+const CLAVE = 'comprapp-casa';
+const baseDe = (id) => (id ? `comprapp-casa-${id}` : 'comprapp');
+const casaApuntada = () => (firebaseConfig ? localStorage.getItem(CLAVE) : null);
+let casa = casaApuntada();
+export const casaActual = () => casa;
 
 const promesa = (peticion) =>
   new Promise((ok, mal) => {
@@ -15,11 +23,14 @@ let conexion;
 
 function abrir() {
   conexion ??= new Promise((ok, mal) => {
-    const peticion = indexedDB.open(NOMBRE, VERSION);
+    // Otra ventana ha salido de esta casa: abrirla volvería a crear su base, ya borrada.
+    if (casa && casa !== casaApuntada()) throw new Error('Ya no estás en esa casa');
+    const peticion = indexedDB.open(baseDe(casa), VERSION);
     // Para cambiar la estructura: subir VERSION y añadir aquí un "if (e.oldVersion < 2)".
     peticion.onupgradeneeded = (e) => {
       if (e.oldVersion < 1) {
         for (const almacen of ALMACENES) peticion.result.createObjectStore(almacen, { keyPath: 'id' });
+        if (casa) crearPendientes(peticion.result); // el navegador la había borrado: los datos vuelven del servidor
       }
     };
     peticion.onsuccess = () => {
@@ -31,7 +42,49 @@ function abrir() {
     };
     peticion.onerror = () => { conexion = undefined; mal(peticion.error); };
   });
+  conexion.catch(() => { conexion = undefined; });
   return conexion;
+}
+
+// ---------- La base de la casa ----------
+
+const crearPendientes = (bd) => bd.createObjectStore('pendientes', { keyPath: 'id', autoIncrement: true });
+const borrarBase = (nombre) => promesa(indexedDB.deleteDatabase(nombre));
+
+/** Crea la base de una casa ya con sus datos: [{ almacen, valor }]. O queda entera o no queda. */
+export async function crearBaseCasa(id, contenido) {
+  await borrarBase(baseDe(id));
+  const peticion = indexedDB.open(baseDe(id), VERSION);
+  peticion.onupgradeneeded = () => {
+    for (const almacen of ALMACENES) peticion.result.createObjectStore(almacen, { keyPath: 'id' });
+    crearPendientes(peticion.result);
+    for (const { almacen, valor } of contenido) peticion.transaction.objectStore(almacen).put(valor);
+  };
+  (await promesa(peticion)).close();
+}
+
+/** Pasa a trabajar con la base de esa casa o, sin ella, con la mía. */
+export async function usarBase(id) {
+  const antes = conexion;
+  conexion = undefined;
+  casa = id;
+  if (id) localStorage.setItem(CLAVE, id);
+  else localStorage.removeItem(CLAVE);
+  (await antes?.catch(() => null))?.close();
+}
+
+/** Otra ventana ha entrado en una casa o ha salido de ella: esta la sigue. fn se llama cuando ya apunta a la nueva. */
+export const alCambiarBase = (fn) => window.addEventListener('storage', async (e) => {
+  if (!firebaseConfig || e.key !== CLAVE || casa === casaApuntada()) return;
+  await usarBase(casaApuntada());
+  fn();
+});
+
+/** Borra las bases de casas en las que ya no estoy. */
+export async function borrarCasas() {
+  for (const { name } of await indexedDB.databases()) {
+    if (name.startsWith('comprapp-casa-') && name !== baseDe(casa)) await borrarBase(name);
+  }
 }
 
 export async function leerTodo() {

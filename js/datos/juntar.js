@@ -16,7 +16,8 @@ export function igual(a, b) {
 }
 
 // Campos que solo tienen sentido juntos: se cambian a la vez o no se cambian.
-const GRUPOS = [['price', 'priceUnits'], ['typicalDays', 'typicalFor'], ['split', 'mine']];
+// foto solo existe en el servidor: es la huella de una foto propia, que sustituye a la de internet (image).
+const GRUPOS = [['price', 'priceUnits'], ['typicalDays', 'typicalFor'], ['split', 'mine'], ['image', 'foto']];
 
 const claveLote = (l) => `${l.expiry}|${!!l.approx}|${l.rel ?? ''}`;
 const mismoAbierto = (a, b) => a.openedAt === b.openedAt && a.expiry === b.expiry;
@@ -109,7 +110,7 @@ export function juntar(base, nuevo, actual, { deshacer = false, siVacio = false 
     }
     const grupo = GRUPOS.find((g) => g.includes(k)) ?? [k];
     if (deshacer && grupo.some((c) => !igual(base[c], actual[c]))) continue;
-    for (const c of grupo) resultado[c] = nuevo[c];
+    for (const c of grupo) if (c in base || c in nuevo || c in actual) resultado[c] = nuevo[c];
   }
   return resultado;
 }

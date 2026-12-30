@@ -1,9 +1,12 @@
 // «Compartir mi casa», dentro de Opciones. Solo existe si hay configuración de Firebase.
 
 import { h, boton, pista } from '../util/dom.js';
-import { avisar, confirmar, elegir, mensaje, preguntar } from '../util/dialogo.js';
+import { confirmar, elegir, mensaje, preguntar } from '../util/dialogo.js';
+import { casaActual } from '../datos/estado.js';
 import { copiar, compartirTexto } from '../servicios/compartir.js';
 import * as nube from '../servicios/nube.js';
+import * as sincro from '../servicios/sincro.js';
+import { plural } from '../util/texto.js';
 
 let paso = ''; // qué formulario se ve: '', crear, entrar, olvido, crear-casa o codigo
 let ocupado = false;
@@ -12,10 +15,11 @@ let pintado = '';
 const nota = h('p', { class: 'nota', role: 'status' });
 const cuerpo = h('div', { class: 'pila' });
 // La zona es siempre la misma: al repintarse la pantalla no se pierde lo que se está escribiendo.
-const sinRed = h('p', { class: 'texto sin-red' }, 'Para esto hace falta internet. Tu sesión sigue abierta y el resto de ComprApp funciona igual.');
-const zona = h('section', { class: 'panel casa' }, h('h3', {}, '🏡 Compartir mi casa'), sinRed, nota, cuerpo);
+const marcha = h('p', { class: 'nota', role: 'status' });
+const sinRed = h('p', { class: 'texto sin-red' }, 'Para cambiar algo aquí hace falta internet. Tu sesión sigue abierta y el resto de ComprApp funciona igual.');
+const zona = h('section', { class: 'panel casa' }, h('h3', {}, '🏡 Compartir mi casa'), marcha, sinRed, nota, cuerpo);
 
-nota.hidden = true;
+nota.hidden = marcha.hidden = true;
 
 function decir(texto = '', error = false) {
   nota.textContent = texto;
@@ -67,9 +71,10 @@ const conNombre = (texto, cual = 'Escribe tu nombre.') => { if (!texto) throw ne
 
 const sinCuenta = {
   '': () => [
-    h('p', { class: 'texto' }, 'Sirve para que varias personas estéis en la misma casa. Es opcional: sin cuenta, ComprApp sigue funcionando igual.'),
+    h('p', { class: 'texto' }, 'Sirve para que varias personas veáis y cambiéis los mismos productos, lista, compras y gastos. Es opcional: sin cuenta, ComprApp sigue funcionando igual.'),
     boton('primario', irA('crear'), 'Crear una cuenta'),
     boton('', irA('entrar'), 'Ya tengo cuenta'),
+    casaActual() && boton('enlace', dejarDeVerla, 'Dejar de usar la casa en este móvil'),
   ],
   crear: () => [
     formulario([CORREO, clave('Contraseña nueva', 'new-password')], 'Crear cuenta', nube.crearCuenta),
@@ -107,6 +112,7 @@ const sinCasa = {
     boton('enlace', irA(''), 'Volver'),
   ],
   codigo: () => [
+    h('p', { class: 'texto' }, 'Verás los datos de esa casa: productos, lista, compras y gastos. Los tuyos se guardan aparte en este móvil, sin mezclarse, y vuelven si sales.'),
     formulario([['Código', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: false }], MI_NOMBRE], 'Entrar en la casa',
       (codigo, yo) => nube.entrarConCodigo(conNombre(codigo, 'Escribe el código.'), conNombre(yo)), 'Ya estás dentro.'),
     boton('enlace', irA(''), 'Volver'),
@@ -143,23 +149,43 @@ async function pasarCargo(otros) {
   if (uid) await hacerlo(() => nube.pasarCargo(uid), 'Cargo pasado.');
 }
 
+/** Aviso de lo que se perdería al dejar la casa en este móvil. */
+async function sinEnviar() {
+  const n = await sincro.cuantosQuedan();
+  return n ? `⚠️ Hay ${plural(n, 'cambio')} sin enviar a la casa: si sigues, se perderá lo que falte.\n\n` : '';
+}
+
 async function salir(nombre) {
-  if (await confirmar('Para volver necesitarás otro código. Lo que tienes en este móvil no se borra.', { titulo: `¿Salir de ${nombre}?`, aceptar: 'Salir', peligro: true })) {
-    await hacerlo(nube.salir, 'Has salido de la casa.');
+  if (await confirmar(`${await sinEnviar()}Para volver necesitarás otro código. Los datos de la casa se quedan en ella, y en este móvil vuelve lo tuyo, tal como lo tenías.`, { titulo: `¿Salir de ${nombre}?`, aceptar: 'Salir', peligro: true })) {
+    await hacerlo(sincro.salir, 'Has salido de la casa.');
   }
 }
 
 async function borrarCasa(nombre) {
   const igual = (x) => x.toLowerCase() === nombre.toLowerCase();
   const escrito = await preguntar('Borrar la casa', {
-    ayuda: `Se borra para todos y no se puede deshacer. Lo que cada uno tiene en su móvil no se toca. Para confirmarlo, escribe: ${nombre}`,
+    ayuda: `Se borra para todos y no se puede deshacer. Se borran también sus productos, compras y fotos. En cada móvil vuelve lo que tenía cada uno antes de entrar. Para confirmarlo, escribe: ${nombre}`,
     aceptar: 'Borrar', error: (x) => (igual(x) ? '' : `Escribe: ${nombre}`),
   });
-  if (escrito !== null && igual(escrito)) await hacerlo(nube.borrarCasa, 'Casa borrada.');
+  if (escrito !== null && igual(escrito)) await hacerlo(sincro.borrarCasa, 'Casa borrada.');
 }
+
+async function estrenar(conLoMio) {
+  const r = await hacerlo(() => sincro.estrenar(conLoMio));
+  if (r) pintar();
+}
+
+const porEstrenar = (casa) => [
+  h('p', { class: 'nombre-casa' }, casa.nombre),
+  h('p', { class: 'texto' }, 'La casa está vacía. ¿Con qué empieza? Lo de este móvil se guarda aparte, tal como está, y vuelve si dejas la casa.'),
+  boton('primario', () => estrenar(true), 'Empezar con lo que hay en este móvil'),
+  boton('', () => estrenar(false), 'Empezar de cero'),
+  boton('peligro', () => borrarCasa(casa.nombre), 'Borrar la casa'),
+];
 
 function conCasa() {
   const { casa, uid, invitaciones } = nube.estadoNube();
+  if (sincro.hayQueElegir()) return porEstrenar(casa);
   const nombre = (id) => casa.nombres[id] ?? 'Sin nombre';
   const administro = casa.admin === uid;
   const otros = casa.miembros.filter((id) => id !== uid);
@@ -168,7 +194,7 @@ function conCasa() {
     h('ul', { class: 'gente' }, casa.miembros.map((id) => h('li', {},
       h('span', {}, h('b', {}, nombre(id)), id === uid && ' (tú)', id === casa.admin && h('small', {}, 'Administra la casa')),
       administro && id !== uid && h('button', { type: 'button', class: 'peligro', 'aria-label': `Quitar a ${nombre(id)}`, onclick: () => quitar(id, nombre(id)) }, 'Quitar')))),
-    pista('De momento solo compartís quién está en la casa. Los productos, las compras y las fotos siguen solo en cada móvil.'),
+    pista('Compartís los productos, la lista, las compras, los gastos y las fotos: todos lo veis y lo podéis cambiar. El aspecto y las copias son de cada móvil.'),
     administro && [
       casa.miembros.length < nube.MAX_PERSONAS
         ? boton('primario', () => hacerlo(nube.invitar, 'Invitación lista. Envía el código a esa persona.'), 'Invitar a alguien')
@@ -202,9 +228,19 @@ async function borrarCuenta() {
   }
 }
 
+async function cerrarSesion() {
+  const aviso = casaActual() && `${await sinEnviar()}En este móvil vuelve lo tuyo, tal como lo tenías. Sigues en la casa: al entrar en tu cuenta verás otra vez sus datos.`;
+  if (!aviso || await confirmar(aviso, { titulo: '¿Cerrar sesión?', aceptar: 'Cerrar sesión' })) await hacerlo(sincro.cerrarSesion, 'Sesión cerrada.');
+}
+
+/** Si la sesión se ha cerrado sola, los datos de la casa siguen aquí por si había algo sin enviar. */
+async function dejarDeVerla() {
+  if (await confirmar(`${await sinEnviar()}En este móvil vuelve lo tuyo, tal como lo tenías.`, { titulo: '¿Dejar de usar la casa en este móvil?', aceptar: 'Dejar de usarla', peligro: true })) await hacerlo(sincro.volverALoMio, 'Vuelves a ver lo tuyo.');
+}
+
 const sesion = (fase) => [
   pista(`Has entrado con ${nube.estadoNube().correo}.`),
-  boton('enlace', () => hacerlo(nube.cerrarSesion, 'Sesión cerrada.'), 'Cerrar sesión'),
+  boton('enlace', () => cerrarSesion(), 'Cerrar sesión'),
   fase !== 'casa' && boton('enlace', borrarCuenta, 'Borrar mi cuenta'),
 ];
 
@@ -217,8 +253,10 @@ function pintar() {
   // Sin conexión se esconde, sin perder lo escrito.
   cuerpo.hidden = !navigator.onLine;
   sinRed.hidden = navigator.onLine;
+  marcha.textContent = sincro.comoVa();
+  marcha.hidden = !marcha.textContent;
   const { fase, lento } = nube.estadoNube();
-  const huella = JSON.stringify([nube.estadoNube(), vigentes().length, paso]);
+  const huella = JSON.stringify([nube.estadoNube(), vigentes().length, paso, sincro.hayQueElegir(), casaActual()]);
   if (huella === pintado) return;
   pintado = huella;
   const partes = {
@@ -230,16 +268,13 @@ function pintar() {
 }
 
 let faseAnterior = '';
-nube.alCambiarNube((meHanQuitado) => {
+nube.alCambiarNube(() => {
   const { fase } = nube.estadoNube();
   if (fase !== faseAnterior) paso = '';
   faseAnterior = fase;
-  if (meHanQuitado) {
-    decir();
-    avisar('Lo que tienes en este móvil sigue igual: no se ha borrado nada.', 'Ya no estás en esta casa');
-  }
   pintar();
 });
+sincro.alCambiarSincro(pintar);
 addEventListener('online', pintar);
 addEventListener('offline', pintar);
 

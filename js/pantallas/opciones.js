@@ -5,14 +5,14 @@ import { ventana, avisar, confirmar, mensaje, ocultarMensaje } from '../util/dia
 import { corta, diasHasta, larga } from '../util/fechas.js';
 import { plural } from '../util/texto.js';
 import { PASILLOS } from '../datos/clasificar.js';
-import { ajuste, ponerAjuste, articulos, compras } from '../datos/estado.js';
+import { ajuste, ponerAjuste, articulos, casaActual, compras } from '../datos/estado.js';
 import { leerNevera } from '../datos/bd.js';
 import { descargarCopia, leerCopia, importarCopia, copiaAnterior, deshacerImportacion } from '../datos/copia.js';
 import { firebaseConfig } from '../config.js';
 import { fichas } from '../dialogos/novedades.js';
 import { panelCasa } from './casa.js';
 import { ordenPasillos } from './lista.js';
-import { GUIA, NOVEDADES, VERSION } from '../ayuda.js';
+import { COPIAS_EN_CASA, GUIA, NOVEDADES, VERSION } from '../ayuda.js';
 
 // ---------- Importar ----------
 
@@ -100,18 +100,21 @@ export function opciones() {
   const ultima = ajuste('ultimaCopia');
   const dias = ultima ? -diasHasta(ultima) : null;
   const orden = ordenPasillos();
+  const enCasa = casaActual();
+  const cuanto = `${plural(articulos().length, 'producto')} y ${plural(compras().length, 'compra')}`;
   return {
     titulo: 'Opciones',
     subtitulo: `ComprApp ${VERSION}`,
     contenido: [
       h('section', { class: 'panel' },
         h('h3', {}, '💾 Copia de seguridad'),
-        h('p', { class: 'texto' }, `Tus datos solo están en este dispositivo: ${plural(articulos().length, 'producto')} y ${plural(compras().length, 'compra')}.`),
+        h('p', { class: 'texto' }, enCasa ? `Estás viendo los datos de la casa, que compartís entre todos: ${cuanto}.` : `Tus datos solo están en este dispositivo: ${cuanto}.`),
         pista(ultima ? `Última copia: ${dias === 0 ? 'hoy' : `hace ${plural(dias, 'día')} (${corta(ultima)})`}.` : 'Todavía no has hecho ninguna copia.',
           protegido ? ' El navegador se ha comprometido a no borrar los datos por falta de espacio.' : ''),
         boton('primario', async () => { await descargarCopia(); mensaje('Copia descargada. Guárdala fuera del móvil (Drive, correo…).'); }, 'Exportar copia'),
-        boton('', importarArchivo, 'Importar copia (ComprApp o Nevera)'),
-        boton('', traerDeNevera, '🧊 Traer los datos de Nevera'),
+        enCasa ? pista('Dentro de una casa no se puede importar una copia ni traer los datos de Nevera: cambiaría los datos de todos. Podrás hacerlo si sales de la casa.') : [
+          boton('', importarArchivo, 'Importar copia (ComprApp o Nevera)'),
+          boton('', traerDeNevera, '🧊 Traer los datos de Nevera')],
         copiaAnterior() && boton('enlace', volverAtras, `Deshacer la última importación (${corta(copiaAnterior().cuando.slice(0, 10))})`)),
       firebaseConfig && panelCasa(),
       h('section', { class: 'panel' },
@@ -126,7 +129,7 @@ export function opciones() {
           h('button', { type: 'button', 'aria-label': `Bajar ${PASILLOS[id].nombre}`, disabled: i === orden.length - 1, onclick: () => moverPasillo(id, 1) }, '▼'))))),
       h('section', { class: 'panel' },
         h('h3', {}, '📖 Ayuda'),
-        boton('', () => fichas('Guía de uso', GUIA), 'Guía de uso'),
+        boton('', () => fichas('Guía de uso', enCasa ? GUIA.map((f) => (f.titulo === '💾 Copias' ? COPIAS_EN_CASA : f)) : GUIA), 'Guía de uso'),
         boton('', () => fichas('Novedades', NOVEDADES), 'Novedades')),
     ],
   };

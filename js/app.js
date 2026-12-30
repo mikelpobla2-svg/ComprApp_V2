@@ -2,8 +2,10 @@
 
 import { h, boton } from './util/dom.js';
 import { mensajeFijo, ocultarMensaje, ventanaSinGuardar } from './util/dialogo.js';
+import { firebaseConfig } from './config.js';
 import { abrirNube } from './servicios/nube.js';
-import { articulos, alCambiar, cargar } from './datos/estado.js';
+import { arrancarSincro } from './servicios/sincro.js';
+import { articulos, alCambiar, alCambiarCasa, cargar } from './datos/estado.js';
 import { caducanPronto, SITIOS } from './datos/modelo.js';
 import { protegerDatos } from './datos/copia.js';
 import { alRefrescar, ir, pantallaActual, PESTANAS, volver } from './navegacion.js';
@@ -221,6 +223,12 @@ async function activarSinConexion() {
 
 alCambiar(pintar);
 alRefrescar(pintar);
+// Los datos son otros: una ventana abierta o un «Deshacer» de antes los mezclarían.
+alCambiarCasa(() => {
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  ocultarMensaje();
+  aplicarTema();
+});
 try {
   await cargar();
   aplicarTema();
@@ -228,6 +236,7 @@ try {
   mantenerEncendida();
   protegerDatos();
   avisarNovedades().catch(console.error);
+  if (firebaseConfig) arrancarSincro();
 } catch (e) {
   console.error(e);
   raiz.replaceChildren(h('p', { class: 'vacio' }, 'No se han podido abrir los datos. Cierra otras ventanas de ComprApp y vuelve a entrar. Si navegas en modo privado, usa una ventana normal.'));

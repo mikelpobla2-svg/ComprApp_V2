@@ -14,9 +14,9 @@ const ZONAS = {
   fotos: ['prueba-1', 'prueba-2', { image: 'data:image/png;base64,AAAA' }, { image: 'data:image/png;base64,BBBB' }],
   compras: ['prueba-1', 'prueba-2', { date: FECHA, lines: [{ name: 'Compra inventada', qty: 1, price: 1 }] }, { date: '2026-01-02' }],
   bajas: ['prueba-1', 'prueba-2', { date: FECHA, name: 'Baja inventada', qty: 1 }, { qty: 2 }],
-  // Las reglas solo admiten estos dos nombres. OJO en la parte 2: ahí habrá ajustes de verdad.
-  ajustes: ['categorias', 'pasillos', { lista: ['Inventada'] }, { lista: ['Inventada', 'Otra'] }],
 };
+// Las reglas solo admiten «categorias» y «pasillos», que son los de verdad de la casa: no se prepara ni se limpia nada en ellos.
+const AJUSTES = ['pasillos', 'categorias'];
 
 const decir = (texto) => { $('aviso').textContent = texto; };
 const conLimite = (p) => Promise.race([p, new Promise((_, no) => { setTimeout(() => no(new Error('tarda')), LIMITE); })]);
@@ -68,11 +68,31 @@ async function probar(casa) {
     // Si ha podido crear uno, borra ese; si no, prueba con el que ya había.
     return [...r, await intento(`${zona}: borrar`, () => escribir((t) => t.delete(ref(r[2][1] === 'Permitido' ? dos : uno))))];
   });
+  /** Escribe de verdad, pero añadiendo cero elementos: pasa por las reglas y la lista se queda igual, aunque se corte a medias. */
+  async function probarAjustes() {
+    const [uno, dos] = AJUSTES.map((id) => f.doc(refCasa, 'ajustes', id));
+    const sinCambiar = (ref) => () => escribir((t) => t.set(ref, { lista: f.arrayUnion() }, { merge: true }));
+    const antes = await conLimite(Promise.all([uno, dos].map((r) => f.getDocFromServer(r)))).catch(() => []);
+    const r = await Promise.all([
+      intento('ajustes: ver la lista', () => f.getDocsFromServer(f.collection(refCasa, 'ajustes'))),
+      intento('ajustes: leer uno', () => f.getDocFromServer(uno)),
+      intento('ajustes: crear', sinCambiar(uno)),
+      intento('ajustes: cambiar', sinCambiar(dos)),
+      // Para borrar, uno que no existe: las reglas miran quién borra, no qué.
+      intento('ajustes: borrar', () => escribir((t) => t.delete(f.doc(refCasa, 'ajustes', 'prueba-1')))),
+    ]);
+    // Si no existía, ha quedado una lista vacía: se quita, salvo que alguien la haya llenado mientras tanto.
+    for (const { ref } of antes.filter((d) => !d.exists())) {
+      await conLimite(f.runTransaction(f.bd, async (t) => { if ((await t.get(ref)).data()?.lista.length === 0) t.delete(ref); }));
+    }
+    return r;
+  }
+  const ajustes = await probarAjustes();
   const leerCasa = await intento('Leer la casa', async () => { ficha = (await f.getDocFromServer(refCasa)).data(); });
   const meterse = ficha?.miembros?.includes(uid)
     ? ['Meterse sin código (ya estás dentro)', 'Permitido']
     : await intento('Meterse sin código', () => escribir((t) => t.update(refCasa, { miembros: f.arrayUnion(uid), [`nombres.${uid}`]: 'Intruso' })));
-  return [leerCasa, ...(await Promise.all(porZona)).flat(), meterse];
+  return [leerCasa, ...(await Promise.all(porZona)).flat(), ...ajustes, meterse];
 }
 
 function ensenar(filas) {

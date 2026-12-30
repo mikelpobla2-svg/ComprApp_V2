@@ -110,3 +110,5 @@ export const GUIA = [
   { titulo: '🍳 Recetas', texto: 'Marca lo que hay que gastar primero y comparte el texto con tu IA para que te proponga recetas.' },
   { titulo: '💾 Copias', texto: 'Tus datos viven solo en este dispositivo. Exporta una copia de vez en cuando y guárdala en otro sitio.' },
 ];
+
+export const COPIAS_EN_CASA = { titulo: '💾 Copias', texto: 'Los datos de la casa los compartís entre todos. Exporta una copia de vez en cuando y guárdala en otro sitio. Lo que tenías antes sigue aparte en este móvil y vuelve si sales de la casa.' };

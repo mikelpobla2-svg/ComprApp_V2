@@ -1,7 +1,8 @@
 // Compartir la casa: lo único de la app que habla con Firebase. Sin configuración no hace nada.
-// Aquí solo viajan la cuenta, la casa, quién está en ella y las invitaciones: nunca productos, compras ni fotos.
+// La cuenta, la casa, quién está en ella, las invitaciones y los datos que se comparten. Cuándo se envían y se reciben lo decide sincro.js.
 
 import { firebaseConfig } from '../config.js';
+import { conMarca, resolver } from '../datos/casa.js';
 
 const LIMITE = 15000;
 const HORAS = 23; // las reglas admiten 24 como mucho
@@ -39,21 +40,21 @@ let auth;
 let bd;
 let dejarCasa = () => {};
 let dejarInvitaciones = () => {};
+let dejarDatos = null; // solo mientras se escuchan
 let reloj;
-let salgoDe = null; // la casa que dejo yo a propósito
-let oyente = () => {};
+const oyentes = new Set();
 
 /** fase: abriendo, sin-cuenta, sin-confirmar, buscando, sin-casa o casa. lento: ofrecer «Reintentar». */
 let estado = { fase: 'abriendo', lento: false, uid: '', correo: '', casa: null, invitaciones: [] };
 export const estadoNube = () => estado;
-/** fn(meHanQuitado) cada vez que cambia algo. */
-export const alCambiarNube = (fn) => { oyente = fn; };
+/** fn() cada vez que cambia algo. */
+export const alCambiarNube = (fn) => oyentes.add(fn);
 
-function poner(cambios, meHanQuitado = false) {
+function poner(cambios) {
   estado = { ...estado, lento: false, ...cambios };
   clearTimeout(reloj);
   if (['abriendo', 'buscando'].includes(estado.fase) && !estado.lento) reloj = setTimeout(() => poner({ lento: true }), LIMITE);
-  oyente(meHanQuitado);
+  oyentes.forEach((fn) => fn());
 }
 
 /** Hace algo con Firebase con un máximo de 15 segundos y explica lo que falle. */
@@ -81,16 +82,19 @@ export async function abrirNube() {
   fb = Object.assign({}, ...partes);
   auth = fb.initializeAuth(fb.initializeApp(firebaseConfig), { persistence: fb.indexedDBLocalPersistence });
   auth.languageCode = 'es';
-  bd = fb.getFirestore(); // sin más, solo guarda en memoria
+  bd = conectar();
   fb.onAuthStateChanged(auth, (u) => seguir(u));
 }
+
+// Sin más, solo guarda en memoria: la copia del móvil es la nuestra.
+const conectar = () => fb.initializeFirestore(auth.app, { ignoreUndefinedProperties: true });
 
 /** Tira la conexión con lo que tuviera a medias, para que no se aplique más tarde, y vuelve a mirar. */
 export function reiniciar(lento = false) {
   if (estado.fase === 'abriendo') return location.reload();
   dejarDeEscuchar();
   fb.terminate(bd).catch(() => {}); // sin esperar: con mala conexión no termina nunca
-  bd = fb.getFirestore();
+  bd = conectar();
   return seguir(auth.currentUser, lento);
 }
 
@@ -98,6 +102,7 @@ function dejarDeEscuchar() {
   dejarCasa();
   dejarInvitaciones();
   dejarCasa = dejarInvitaciones = () => {};
+  dejarEscucha();
 }
 
 async function seguir(u, lento = false) {
@@ -124,14 +129,12 @@ function escucharCasa(uid) {
     if (r.metadata.fromCache) return;
     const antes = estado.casa;
     const casa = r.empty ? null : { id: r.docs[0].id, ...r.docs[0].data() };
-    const meHanQuitado = !!antes && antes.id !== casa?.id && salgoDe !== antes.id;
-    if (antes?.id !== casa?.id) salgoDe = null;
     if (casa?.id !== antes?.id || casa?.admin !== antes?.admin || casa?.admin !== uid) {
       dejarInvitaciones();
       dejarInvitaciones = () => {};
       estado.invitaciones = [];
     }
-    poner({ fase: casa ? 'casa' : 'sin-casa', casa }, meHanQuitado);
+    poner({ fase: casa ? 'casa' : 'sin-casa', casa });
     if (casa?.admin === uid && dejarInvitaciones.casa !== casa.id) escucharInvitaciones(casa.id);
   }, (e) => { console.warn('Casa:', e.code); poner({ fase: 'buscando', lento: true }); });
 }
@@ -207,12 +210,7 @@ export const cambiarMiNombre = (nombre) => cambiarCasa({ [`nombres.${estado.uid}
 export const pasarCargo = (uid) => cambiarCasa({ admin: uid });
 export const quitar = (uid) => cambiarCasa({ miembros: fb.arrayRemove(uid), [`nombres.${uid}`]: fb.deleteField() });
 
-/** Mientras dura, que la casa desaparezca es cosa mía y no hay que avisar. */
-async function dejandoLaCasa(fn) {
-  salgoDe = estado.casa.id;
-  try { await fn(); } catch (e) { salgoDe = null; throw e; }
-}
-export const salir = () => dejandoLaCasa(() => quitar(estado.uid));
+export const salir = () => quitar(estado.uid);
 
 async function vaciar(consulta) {
   // De pocos en pocos: cada foto puede pesar 700 KB. Los 15 segundos son para cada tanda.
@@ -224,12 +222,12 @@ async function vaciar(consulta) {
 }
 
 /** La casa va al final: si se corta antes, sigue ahí y se puede repetir. */
-export const borrarCasa = () => dejandoLaCasa(async () => {
+export async function borrarCasa() {
   const { id } = estado.casa;
   for (const zona of ZONAS) await vaciar(fb.collection(bd, 'casas', id, zona));
   await vaciar(lasInvitaciones(id));
   await transaccion((t) => t.delete(refCasa(id)));
-});
+}
 
 // ---------- Invitaciones ----------
 
@@ -262,6 +260,90 @@ export const entrarConCodigo = (escrito, miNombre) => intentar(async () => {
   lote.delete(invitacion);
   await lote.commit().catch((e) => { throw e.code === 'not-found' ? new Aviso(CODIGO_MALO) : e; });
 }, CODIGO_MALO);
+
+// ---------- Los datos de la casa ----------
+
+const DATOS = ZONAS.filter((z) => z !== 'fotos');
+const zonaDe = (casa, zona) => fb.collection(bd, 'casas', casa, zona);
+const refDato = (casa, zona, id) => fb.doc(bd, 'casas', casa, zona, id);
+
+/** Como intentar(), pero sin tirar la conexión ni explicar nada: si no sale, el cambio sigue pendiente. */
+async function conLimite(promesa) {
+  let limite;
+  try {
+    return await Promise.race([promesa, new Promise((_, no) => { limite = setTimeout(() => no(Object.assign(new Error(TARDA), { code: 'tarda' })), LIMITE); })]);
+  } finally {
+    clearTimeout(limite);
+  }
+}
+
+export const casaVacia = async (casa) => (await conLimite(Promise.all(DATOS.map((z) =>
+  fb.getDocsFromServer(fb.query(zonaDe(casa, z), fb.limit(1))))))).every((r) => r.empty);
+
+/** ¿Me deja el servidor ver la casa? */
+export const sigoDentro = (casa) => conLimite(fb.getDocFromServer(refCasa(casa))).then((d) => d.exists(), (e) => {
+  if (e.code === 'permission-denied') return false;
+  throw e;
+});
+
+/** alLlegar(zona, Map) con todo lo que hay en esa zona, cada vez que cambia. Devuelve false si ya se estaba escuchando. */
+export function escucharDatos(casa, alLlegar, alCortarse) {
+  if (dejarDatos) return false;
+  const bajas = DATOS.map((zona) => fb.onSnapshot(zonaDe(casa, zona), { includeMetadataChanges: true }, (r) => {
+    // Sin conexión llega vacío, y borraría todo: solo cuenta lo que dice el servidor.
+    if (!r.metadata.fromCache) alLlegar(zona, new Map(r.docs.map((d) => [d.id, d.data()])));
+  }, (e) => { console.warn('Datos:', e.code); dejarEscucha(); alCortarse(); }));
+  dejarDatos = () => bajas.forEach((fn) => fn());
+  return true;
+}
+export function dejarEscucha() {
+  dejarDatos?.();
+  dejarDatos = null;
+}
+
+const porId = (lista = []) => new Map(lista.filter((c) => c?.id).map((c) => [c.id, c]));
+/** Las categorías y los pasillos llegan en listas; en la app, cada categoría y cada ajuste es un dato. */
+export const repartir = (zona, docs) => (zona === 'ajustes'
+  ? { categorias: porId(docs.get('categorias')?.lista), ajustes: new Map(docs.has('pasillos') ? [['pasillos', { id: 'pasillos', valor: docs.get('pasillos').lista }]] : []) }
+  : { [zona]: new Map([...docs].map(([id, d]) => [id, { ...d, id }])) });
+
+export const leerAjustes = async (casa) => new Map((await conLimite(Promise.all(['categorias', 'pasillos'].map((id) =>
+  fb.getDocFromServer(refDato(casa, 'ajustes', id)))))).filter((d) => d.exists()).map((d) => [d.id, d.data()]));
+
+/** Solo se repite al momento si otro ha escrito a la vez. Los demás fallos se dicen enseguida: cuándo reintentar lo decide sincro.js. */
+async function deUnaVez(fn, veces = 5) {
+  try {
+    return await fb.runTransaction(bd, fn, { maxAttempts: 1 });
+  } catch (e) {
+    if (veces === 1 || !['aborted', 'failed-precondition', 'already-exists'].includes(e.code)) throw e;
+    await new Promise((ok) => { setTimeout(ok, Math.random() * 400); });
+    return deUnaVez(fn, veces - 1);
+  }
+}
+
+/** Aplica un pendiente en el servidor, todo o nada. Puede repetirse entera: no hace nada fuera. Devuelve lo de resolver(). */
+export const enviar = (casa, p) => conLimite(deUnaVez(async (t) => {
+  const leer = async (zona, id) => { const d = await t.get(refDato(casa, zona, id)); return d.exists() ? { ...d.data(), id } : null; };
+  const leidos = new Map(await Promise.all(p.cambios.filter((c) => conMarca(c.almacen)).map(async (c) => [`${c.almacen}|${c.id}`, await leer(c.almacen, c.id)])));
+  const categorias = p.cambios.some((c) => c.almacen === 'categorias') ? porId((await leer('ajustes', 'categorias'))?.lista) : new Map();
+  const r = resolver(p, (almacen, id) => (almacen === 'categorias' ? categorias.get(id) : leidos.get(`${almacen}|${id}`)));
+  for (const { almacen, id, valor, antes } of r.escribir) {
+    if (almacen === 'ajustes') t.set(refDato(casa, 'ajustes', id), { lista: valor.valor });
+    else if (almacen === 'categorias') {
+      if (valor) categorias.set(id, valor);
+      else categorias.delete(id);
+    } else if (valor) t.set(refDato(casa, almacen, id), valor);
+    else t.delete(refDato(casa, almacen, id));
+    if (almacen === 'productos' && valor?.foto !== antes?.foto) {
+      if (valor?.foto) t.set(refDato(casa, 'fotos', id), { image: p.fotos[valor.foto] });
+      else t.delete(refDato(casa, 'fotos', id));
+    }
+  }
+  if (r.escribir.some((c) => c.almacen === 'categorias')) t.set(refDato(casa, 'ajustes', 'categorias'), { lista: [...categorias.values()] });
+  return r;
+}));
+
+export const bajarFoto = async (casa, id) => (await conLimite(fb.getDocFromServer(refDato(casa, 'fotos', id)))).data()?.image;
 
 /** Solo para comprobar.html, que prueba el aislamiento a mano. */
 export const paraComprobar = () => ({ ...fb, bd });

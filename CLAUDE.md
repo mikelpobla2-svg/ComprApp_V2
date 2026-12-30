@@ -41,7 +41,13 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - **Aviso de versión nueva**: se busca al abrir y al volver a la app, y se queda hasta tocar «Actualizar» o «Luego».
 - **Corregir una compra no toca lo que hay en casa**, solo el gasto y, si el producto seguía con ese precio, su precio.
 - **Compartir la casa** (fase 4, en pruebas): sin `firebaseConfig` en `js/config.js` no se ve, no se carga Firebase ni se guarda para usar sin conexión. Solo la web de prueba la lleva. Todo lo que habla con Firebase está en `js/servicios/nube.js`.
-- **Cambios en la casa, con `runTransaction`**: no se ven hasta que el servidor los acepta ni quedan pendientes sin conexión. Entrar con código es la excepción (`writeBatch`). Si algo tarda 15 segundos o se corta, se tira la conexión para que no se aplique más tarde.
+- **Los datos de la casa** van en otra base del móvil, `comprapp-casa-<id>`; `comprapp` no se toca mientras se comparte. `localStorage['comprapp-casa']` dice cuál abrir.
+- **Pendientes**: `aplicar()` guarda el cambio y lo apunta en `pendientes` a la vez. Se envían de uno en uno, y se quitan cuando lo que llega del servidor ya los incluye.
+- **`hechos`**: marcas de los últimos 30 cambios en cada producto, compra y baja del servidor. Sin ellas, una respuesta perdida suma dos veces: no quitarlas. No salen en la app ni en las copias.
+- **Nunca hacer caso a una respuesta con `fromCache`**: sin conexión llega vacía y borraría todo.
+- **Fotos compartidas**: en `fotos/<id>`; el producto del servidor lleva solo su huella, `foto`.
+- **Dentro de una casa no se importa** ni se trae de Nevera: cambiaría los datos de todos.
+- **Cambios en la casa, con `runTransaction`**: los de miembros e invitaciones no se ven hasta que el servidor los acepta ni quedan pendientes sin conexión. Entrar con código es la excepción (`writeBatch`). Si algo tarda 15 segundos o se corta, se tira la conexión para que no se aplique más tarde.
 - **`vendor/firebase`** es la 13.5.1 oficial; solo cambia la ruta de `firebase-app.js`. Las reglas de la base de datos están en `../comprapp-prueba/reglas`: no aflojarlas para que algo funcione.
 - **Colores con `light-dark()`** en `css/base.css`. Necesita navegadores de mediados de 2024 en adelante.
 
@@ -52,13 +58,14 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 | `js/datos/modelo.js` | Reglas puras (sumar, gastar, abrir, mover, lista). Nunca modifican el objeto recibido. |
 | `js/datos/estado.js` | Datos en memoria y `aplicar(cambios)`: junta cada cambio con lo que haya guardado en ese momento, guarda todo o nada y devuelve cómo deshacerlo. |
 | `js/datos/juntar.js` | Regla pura para que un cambio no pise a otro: `juntar(base, nuevo, actual)`. |
+| `js/datos/casa.js` | Reglas puras de compartir: qué se apunta para enviar y cómo se junta con el servidor. |
 | `js/datos/bd.js`, `copia.js` | IndexedDB; copias, importación y lectura de Nevera. |
 | `js/acciones.js` | Lo que hace el usuario: guarda, avisa y ofrece Deshacer. |
 | `js/pantallas/` | Una función por pantalla que devuelve título y contenido. `app.js` la repinta al cambiar algo. |
 | `js/dialogos/` | Ventanas: producto, mover, escanear, ticket, varios, reparto, corregir compra, novedades. `linea.js` son los campos comunes de una línea de compra. |
-| `js/servicios/` | Cámara, códigos GS1, catálogos, fotos, compartir, textos para la IA. |
+| `js/servicios/` | `nube.js` (Firebase), `sincro.js` (cuándo se entra, se envía y se recibe), cámara, códigos GS1, catálogos, fotos, compartir, textos para la IA. |
 | `js/util/` | `h()` crea elementos (el texto nunca se interpreta como HTML), ventanas, fechas, texto. |
-| `herramientas/` | `preparar.ps1`, `servidor.ps1`, `web-de-prueba.ps1` (hace `../comprapp-casa-prueba` con lo de `prueba/`; no la sube) y `probar-casa.mjs` (recorrido de «Compartir mi casa» con simuladores; pide Java 21). |
+| `herramientas/` | `preparar.ps1`, `servidor.ps1`, `web-de-prueba.ps1` (hace `../comprapp-casa-prueba` con lo de `prueba/`; no la sube) y `probar-casa.mjs` (recorrido de «Compartir mi casa» con simuladores; pide Java 21; con `--datos`, lo de compartir los datos. Una tanda detrás de otra, nunca a la vez). |
 | `css/cocina.css`, `cocina-dibujo.js` | La cocina de inicio, recuperada de Nevera. |
 
 Todo cambio de datos pasa por `aplicar()` o `hacer()`:
