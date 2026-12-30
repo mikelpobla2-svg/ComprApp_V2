@@ -1,9 +1,18 @@
 // Textos de ayuda y versión. En cada publicación: sube VERSION un punto (1.1 -> 1.2) y
 // añade arriba una entrada a NOVEDADES. La app la enseña una vez, hasta pulsar «Entendido».
 
-export const VERSION = '1.5';
+export const VERSION = '1.6';
 
 export const NOVEDADES = [
+  {
+    version: '1.6',
+    titulo: 'Versión 1.6 · 30 dic 2026',
+    texto: 'Tus cambios están más seguros.',
+    puntos: [
+      '↩️ «Deshacer» quita solo ese cambio. Lo que hayas hecho después se queda.',
+      '🪟 Si tienes la app abierta en dos ventanas, lo que cambias en una ya no borra lo de la otra.',
+    ],
+  },
   {
     version: '1.5',
     titulo: 'Versión 1.5 · 30 dic 2026',
