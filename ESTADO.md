@@ -27,7 +27,7 @@ Nada. Cada cambio se apunta aquí; el número de versión se pone solo al public
 
 - **Hecho**: productos, lista, compras, gastos, lo tirado, categorías, pasillos y fotos, iguales para toda la casa y también sin conexión. Lo de cada uno queda aparte y vuelve al salir. En ComprApp sigue apagado.
 - **Probado con simuladores e inventado**: 21 pruebas (`probar-casa.mjs --datos`): dos móviles, sin conexión, respuestas perdidas, al azar, salir, cortes a la mitad.
-- **Falta**: probarlo en móviles con la base de datos real. La web de prueba está regenerada pero **sin subir**: solo cuando diga «sube la prueba».
+- **Falta**: probarlo en móviles con la base de datos real. La web de prueba se subió el 30-12-2026 (`25371f1`), pero a las 22:31 todavía no se veía (error 404): GitHub tenía una avería que retrasa las publicaciones. Comprobar que ya se abre.
 - **Límites conocidos**: si dos cambian lo mismo sin conexión, mover unidades que otro ya gastó las cuenta de más. Y un cambio cuya respuesta se pierde podría repetirse si, antes de reintentar, ese producto recibe 30 cambios más o alguien lo borra.
 - La fase 5, pasar los datos reales, no está aprobada.
 
