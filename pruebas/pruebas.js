@@ -7,7 +7,7 @@ import { emojiDe, pasilloDe } from '../js/datos/clasificar.js';
 import { plazo, sitioHabitual, fiabilidad, textoLote } from '../js/datos/caducidades.js';
 import { proponer } from '../js/dialogos/ticket.js';
 import { PEDIR_TICKET } from '../js/servicios/instrucciones-ia.js';
-import { leerCodigo, unidadesDe, unidadesDeTicket } from '../js/servicios/codigos.js';
+import { elMejor, leerCodigo, unidadesDe, unidadesDeTicket } from '../js/servicios/codigos.js';
 import { leerRespuesta, textoRecetas } from '../js/servicios/ia.js';
 import { leerCopia } from '../js/datos/copia.js';
 import { esPosterior } from '../js/dialogos/novedades.js';
@@ -95,10 +95,10 @@ prueba('pasillos', () => igual(
   ['lacteos', 'fruta', 'bebidas', 'carne', 'limpieza', 'limpieza', 'higiene', 'otros']));
 prueba('el pasillo elegido a mano manda', () => igual(pasilloDe({ name: 'Tomates', section: 'despensa' }), 'despensa'));
 
-prueba('código de barras normal', () => igual(leerCodigo('8410000000001'), { code: '8410000000001' }));
-prueba('QR GS1 con paréntesis', () => igual(leerCodigo('(01)08410000000001(17)261231(3922)345'), { code: '8410000000001', expiry: '2026-12-31', price: 3.45 }));
-prueba('QR GS1 seguido, con lote', () => igual(leerCodigo('010841000000000110AB12\x1d17270200'), { code: '8410000000001', expiry: '2027-02-28' }));
-prueba('QR GS1 en un enlace', () => igual(leerCodigo('https://tienda.es/01/08410000000001?17=270115'), { code: '8410000000001', expiry: '2027-01-15' }));
+prueba('código de barras normal', () => igual(leerCodigo('8410000000009'), { code: '8410000000009' }));
+prueba('QR GS1 con paréntesis', () => igual(leerCodigo('(01)08410000000009(17)261231(3922)345'), { code: '8410000000009', expiry: '2026-12-31', price: 3.45 }));
+prueba('QR GS1 seguido, con lote', () => igual(leerCodigo('010841000000000910AB12\x1d17270200'), { code: '8410000000009', expiry: '2027-02-28' }));
+prueba('QR GS1 en un enlace', () => igual(leerCodigo('https://tienda.es/01/08410000000009?17=270115'), { code: '8410000000009', expiry: '2027-01-15' }));
 prueba('código vacío', () => igual(leerCodigo(null), null));
 prueba('unidades de un paquete', () => igual(['6 x 125 g', '12 huevos', '1 L', 'pack de 4', '500 g'].map(unidadesDe), [6, 12, undefined, 4, undefined]));
 
@@ -378,6 +378,22 @@ prueba('lo dudoso de la IA no se pierde ni entra como producto', () => {
   const l = leerRespuesta('3. SAL | 0,40\n- Pimienta negra\n2 HUEVOS 1,95\nNombre | Lejía | 2\nDTO | sin leer\nFECHA | ayer\n1 | PAN | 1,2,3', extra);
   igual([l, extra.raras], [[{ qty: 1, name: 'PAN', duda: 'no entiendo el precio «1,2,3»' }], ['3. SAL | 0,40', 'Pimienta negra', '2 HUEVOS 1,95', 'Nombre | Lejía | 2', 'DTO | sin leer', 'FECHA | ayer']]);
 });
+
+prueba('QR con caducidad: en la ruta, tras otros datos o con prefijo del lector', () => {
+  const bien = { code: '8410000000009', expiry: '2027-01-31' };
+  igual(['https://tienda.es/p/01/08410000000009/10/AB/17/270131', ']d2010841000000000917270131', '01084100000000093103001250' + '3005\x1d17270131', '(01)08410000000009(15)270131(3103)001250'].map((t) => leerCodigo(t)), Array(4).fill(bien));
+  igual(elMejor(['https://www.marca.es', '8410000000009', '(01)08410000000009(17)270131']), bien);
+  const mala = leerCodigo('(01)08410000000009(17)991399');
+  igual([mala.code, mala.expiry ?? null, !!mala.aviso], ['8410000000009', null, true]);
+});
+prueba('lo que no es un código de producto no se guarda', () => {
+  igual(['https://www.marca.es/oferta', 'Hola', '12345'].map((t) => leerCodigo(t).error), Array(3).fill('Este QR no trae datos del producto. Prueba con el código de barras'));
+  igual([leerCodigo('8410000000001').code, leerCodigo('(01)08410000000001').code, leerCodigo('hola', { aMano: true }).code].map((x) => x ?? null), [null, null, null]);
+  igual([leerCodigo('12345', { aMano: true }), leerCodigo('04252614'), leerCodigo('EAN-8410000000009')], [{ code: '12345' }, { code: '04252614' }, { code: '8410000000009' }]);
+});
+prueba('un código guardado con «EAN-» pierde el prefijo y los demás no cambian', () => igual(
+  p({ codes: [{ code: 'EAN-8410000000009', qty: 2 }, { code: 'EAN-123', qty: 1 }, { code: 'https://x.es', qty: 1 }] }).codes,
+  [{ code: '8410000000009', qty: 2 }, { code: 'EAN-123', qty: 1 }, { code: 'https://x.es', qty: 1 }]));
 
 let mal = 0;
 const lista = document.querySelector('#lista');

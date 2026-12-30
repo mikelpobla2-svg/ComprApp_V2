@@ -30,6 +30,17 @@ export const nuevoId = () => crypto.randomUUID();
 
 const entero = (n, porDefecto = 0) => (Number.isFinite(Number(n)) ? Math.max(0, Math.floor(Number(n))) : porDefecto);
 
+/** ¿Es un código de barras (EAN, UPC o GTIN) con su dígito de control correcto? */
+export const codigoValido = (c) => /^(\d{8}|\d{12,14})$/.test(c) &&
+  [...c.padStart(14, '0')].reduce((t, n, i) => t + Number(n) * (i % 2 ? 1 : 3), 0) % 10 === 0;
+
+/** Algunos códigos se guardaron como 'EAN-8402001025433': se queda el número, una sola vez. */
+function sinPrefijo(codes) {
+  if (!codes?.some((c) => /^EAN-/i.test(c.code) && codigoValido(c.code.slice(4)))) return codes;
+  const limpios = codes.map((c) => (/^EAN-/i.test(c.code) && codigoValido(c.code.slice(4)) ? { ...c, code: c.code.slice(4) } : c));
+  return limpios.filter((c, i) => limpios.findIndex((x) => x.code === c.code) === i);
+}
+
 /** Completa los campos que falten y corrige los imposibles. */
 export function producto(datos) {
   const { barcode, householdId, ...resto } = datos;
@@ -47,6 +58,7 @@ export function producto(datos) {
     ...resto,
   };
   if (!SITIOS[p.location]) p.location = 'despensa';
+  p.codes = sinPrefijo(p.codes);
   p.quantity = entero(p.quantity);
   p.min = entero(p.min);
   p.listQty = entero(p.listQty);

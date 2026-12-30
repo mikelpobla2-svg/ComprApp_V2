@@ -13,6 +13,13 @@ Actualizado el 30-12-2026. Máximo una página.
 ## Pendiente de publicar (1.5)
 
 - **«Se ha acabado» por secciones** (hecho): en la lista, sigue las mismas secciones y el mismo orden que «Por comprar», también al cambiarlo en Opciones. Probado en el ordenador con productos inventados; falta en un móvil.
+- **Lista** (fallo 9): «leche, pan, huevos» son tres; «dos tomates» y «100 huevos», cantidades; «tomate» usa «Tomates» si ya existe. Las medidas («100 g de jamón») se quedan como texto.
+- **Fechas** (8): caducidad, de 5 años atrás a 10 adelante; duración, de 1 a 3650 días.
+- **Cantidades y precios** (7): máximo 999 unidades y 1000 € por producto. Lo ya guardado que se pase se respeta.
+- **Respuesta de la IA** (10): admite numeración, cursiva y cabecera; lo dudoso sale en el repaso como línea sin entender.
+- **Códigos** (12): los QR y DataMatrix GS1 dan producto y caducidad confirmada, sin conectarse. Una web no se guarda como código. A mano valen los códigos internos de tienda (hasta 11 cifras; con 12 o más se exige el dígito de control). Los guardados como «EAN-…» pierden el prefijo.
+
+Probado en el ordenador: 90 pruebas automáticas y, con la copia real del usuario (98 productos, 3 compras; solo cambia el código «EAN-»), la lista, los límites, un ticket y QR inventados ante una cámara simulada. Falta en un móvil.
 
 Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.5.
 
@@ -39,17 +46,14 @@ Probado en el ordenador: 81 pruebas automáticas y, en pantalla de tamaño móvi
 
 ## Falta
 
-- Elegir diseño (ver Decisiones).
-- Los fallos menos graves del informe. Comprobados el 30-12-2026 con datos inventados: siguen todos menos «Deshacer», que en uso normal ya va bien. Falta que el usuario decida cuáles se arreglan:
-  - Medios: cantidades disparatadas, fechas disparatadas, lista que no entiende cómo se escribe, respuestas de la IA con adornos (en parte), códigos que no son de producto.
-  - Leves: el producto cambia mientras se edita (solo con la app abierta en dos ventanas), botones pequeños.
-  - La 1.4 ya quita las negritas de la respuesta de la IA; faltan las líneas numeradas.
+- Diseño: se empezará de cero (ver Decisiones).
+- Del informe de fallos quedan, por decisión del usuario, el 11 («Deshacer», que en uso normal ya va bien), el 13 (editar con la app abierta en dos ventanas) y el 14 (botones pequeños).
 - Total negativo en un ticket (descuentos mayores que la compra): la 1.2 no dejaba guardarlo. Desde la 1.4 avisa, pero deja, porque «Guardar» está siempre activo. Decidir si se vuelve a impedir.
 - Probar en un móvil la 1.2, la 1.3 y la 1.4. En la 1.4, lo primero: ticket de Mercadona y de Alcampo con una IA real, fotos de envases, un ticket largo y ver si recuerda lo corregido.
 
 ## Decisiones
 
-- **Diseño: sin elegir.** Hay 3 propuestas en `ComprApp\propuestas-diseno` (fuera de este repositorio): Casa 3D, Con peso y Madurez.
+- **Diseño: de cero.** El usuario borró a propósito la carpeta `propuestas-diseno`; no hay que recuperarla ni partir de aquellas propuestas.
 - Tabla de caducidades: aprobada por el usuario el 29-12-2026 (yogur, 14 días). Fuentes en `js/datos/caducidades.js`; son de Estados Unidos.
 - Descartado por ahora: repetir la compra habitual y presupuesto mensual.
 - Idea futura: usar un mini PC como servidor para compartir la casa, hacia mediados de enero de 2027. Hablar antes cómo se accede desde fuera de casa y las copias.
@@ -60,5 +64,5 @@ Probado en el ordenador: 81 pruebas automáticas y, en pantalla de tamaño móvi
 - Un móvil de verdad: sobre todo el botón Atrás de Android; también cámara, linterna, instalación, compartir y deslizar.
 - iPhone/Safari y Firefox.
 - Una IA real leyendo un ticket de Mercadona o Alcampo, y fotos de envases, con el formato nuevo.
-- El lector propio de Android (`BarcodeDetector`) y los QR GS1 con cámara.
+- El lector propio de Android (`BarcodeDetector`) y los QR y DataMatrix de envases reales.
 - Una copia real de Nevera.

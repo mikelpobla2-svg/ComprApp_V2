@@ -6,7 +6,7 @@ Pruebas hechas el 25-12-2026 en el ordenador, con la pantalla a tamaño de móvi
 - **42** son fallos reales. Se arreglan con **14 correcciones**, porque muchos comparten causa.
 - **9** parecían fallos y no lo son: el navegador o la propia app ya los frenan, o el resultado es razonable (27, 36, 38, 39, 44, 46, 47, 57 y 58).
 
-Los seis graves están corregidos en la 1.2; el resto, no. El número entre paréntesis es el de la prueba.
+Los seis graves (1 a 6) están corregidos en la 1.2. El 7, 8, 9, 10 y 12 se corrigieron el 30-12-2026 y están pendientes de publicar. Siguen igual el 11, el 13 y el 14, por decisión del usuario. El número entre paréntesis es el de la prueba.
 
 ## Graves: pierdes algo o las cuentas salen mal sin que te enteres
 
@@ -25,18 +25,18 @@ Los seis graves están corregidos en la 1.2; el resto, no. El número entre par�
 
 ## Medios: resultados absurdos o que confunden
 
-7. **Cantidades disparatadas** (4, 23, 24, 45, 73, 96). Admite 999.999.999 unidades, y textos como «1e9» como precio.
+7. **Corregido. Cantidades disparatadas** (4, 23, 24, 45, 73, 96). Admite 999.999.999 unidades, y textos como «1e9» como precio.
    *Corrección:* un máximo razonable (999) y solo cifras normales.
-8. **Fechas disparatadas** (48, 49, 50, 61). Caducidad en el año 1 o en el 9999; con una duración enorme sale «Caduca NaN/NaN».
+8. **Corregido. Fechas disparatadas** (48, 49, 50, 61). Caducidad en el año 1 o en el 9999; con una duración enorme sale «Caduca NaN/NaN».
    *Corrección:* limitar años y días, y no guardar nunca una fecha que no exista.
-9. **La lista no entiende cómo escribe la gente** (26, 31, 32, 33). «dos tomates», «100 huevos» y «leche, pan, huevos» se apuntan como un solo artículo con ese nombre; «tomate» se duplica si ya existe «Tomates».
+9. **Corregido. La lista no entiende cómo escribe la gente** (26, 31, 32, 33). «dos tomates», «100 huevos» y «leche, pan, huevos» se apuntan como un solo artículo con ese nombre; «tomate» se duplica si ya existe «Tomates».
    *Corrección:* entender números en palabras y de tres cifras, separar por comas y reconocer singular y plural.
-10. **Respuestas de la IA con adornos** (70). Con negritas, numeración o cabecera se pierden líneas o se cuela basura.
+10. **Corregido. Respuestas de la IA con adornos** (70). Con negritas, numeración o cabecera se pierden líneas o se cuela basura.
     *Corrección:* limpiar esos adornos antes de leer.
 11. **«Deshacer» deshace de más** (82). Si después cambiaste otra cosa del mismo producto, también la borra.
     *Corrección:* deshacer solo aquel cambio o retirar el botón cuando haya otro posterior.
-12. **Códigos que no son de producto** (83, 84, 85). Acepta texto, códigos mal leídos y el QR de cualquier web.
-    *Corrección:* comprobar que el código es válido y, si no, decir «Esto no es un código de producto».
+12. **Corregido. Códigos que no son de producto** (83, 84, 85). Acepta texto, códigos mal leídos y el QR de cualquier web.
+    *Corrección:* comprobar que el código es válido y, si no, decir «Este QR no trae datos del producto. Prueba con el código de barras». Además, los QR con caducidad la perdían si iba en la ruta del enlace, detrás de otro dato o con un prefijo del lector: ahora se lee.
 
 ## Leves
 

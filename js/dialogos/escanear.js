@@ -1,7 +1,7 @@
 // Botón Escanear: gastar o añadir con el código, o añadir sin él.
 
 import { h, boton } from '../util/dom.js';
-import { ventana, confirmar, elegir, mensaje, hacer } from '../util/dialogo.js';
+import { ventana, avisar, confirmar, elegir, mensaje, hacer } from '../util/dialogo.js';
 import { comparable, limpiarNombre, parecidos } from '../util/texto.js';
 import * as m from '../datos/modelo.js';
 import { articulos, guardarProducto } from '../datos/estado.js';
@@ -59,6 +59,7 @@ async function enlazarPendiente(leido, ficha, ninguno) {
     trae = ficha.units;
     p = m.desempaquetar(p, trae);
   }
+  if (leido.expiry) p = m.confirmarFecha(p, Math.min(trae, m.cerradas(p)), leido.expiry);
   // Si conserva el nombre abreviado del ticket, el del catálogo es mejor.
   const abreviado = ficha && p.aliases.some((a) => comparable(limpiarNombre(a)) === comparable(p.name));
   return {
@@ -86,6 +87,7 @@ export async function gastarCodigo(leido) {
 
 /** Añade a partir de un código ya leído. */
 export async function anadirCodigo(leido) {
+  if (leido.aviso) await avisar(leido.aviso);
   const todos = conCodigo(leido.code);
   if (todos.length) {
     const p = await elegirSitio('¿Dónde lo guardas?', todos);

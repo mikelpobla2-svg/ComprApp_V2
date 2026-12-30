@@ -2,8 +2,8 @@
 // y, si no (iPhone y otros), el lector incluido en vendor/zxing.
 
 import { h } from '../util/dom.js';
-import { avisar, preguntar, recogerMensaje } from '../util/dialogo.js';
-import { leerCodigo } from './codigos.js';
+import { avisar, mensaje, preguntar, recogerMensaje } from '../util/dialogo.js';
+import { elMejor, leerCodigo } from './codigos.js';
 import { elegirFoto } from './fotos.js';
 
 const FORMATOS_MOVIL = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code', 'data_matrix'];
@@ -25,10 +25,11 @@ function cargarZxing() {
   return zxing;
 }
 
+/** Devuelve los textos de todos los códigos que se ven. */
 async function leerConZxing(imagen) {
   const { readBarcodes } = await cargarZxing();
-  const leidos = await readBarcodes(imagen, { formats: FORMATOS_ZXING, tryHarder: true, maxNumberOfSymbols: 1 });
-  return leidos.find((l) => l.isValid)?.text ?? null;
+  const leidos = await readBarcodes(imagen, { formats: FORMATOS_ZXING, tryHarder: true, maxNumberOfSymbols: 4 });
+  return leidos.filter((l) => l.isValid).map((l) => l.text);
 }
 
 async function lectorDelMovil() {
@@ -44,27 +45,29 @@ async function lectorDelMovil() {
 async function porFoto() {
   const archivo = await elegirFoto({ camara: true });
   if (!archivo) return null;
-  const texto = await leerConZxing(archivo).catch(() => null);
-  if (!texto) await avisar('No se ha podido leer el código. Prueba con más luz y el código bien enfocado.');
-  return texto;
+  const leido = elMejor(await leerConZxing(archivo).catch(() => []));
+  if (leido?.code) return leido;
+  await avisar(leido?.error ?? 'No se ha podido leer el código. Prueba con más luz y el código bien enfocado.');
+  return null;
 }
 
 async function escribirlo() {
-  return preguntar('Escribe el código de barras', { modo: 'numeric', aceptar: 'Buscar' });
+  const leer = (x) => leerCodigo(x, { aMano: true });
+  return leer(await preguntar('Escribe el código de barras', { modo: 'numeric', aceptar: 'Buscar', error: (x) => leer(x)?.error ?? '' }));
 }
 
 /**
- * Deja la cámara abierta y llama a alLeer({ code, expiry?, price? }) con cada producto,
+ * Deja la cámara abierta y llama a alLeer({ code, expiry?, price?, aviso? }) con cada producto,
  * hasta que se pulsa «Listo». alLeer puede abrir ventanas: mientras, no se lee nada.
  */
 export const escanearSeguido = (alLeer) => conCamara(alLeer);
 
-/** Lee un solo código. Devuelve { code, expiry?, price? } o null si se cancela. */
+/** Lee un solo código. Devuelve { code, expiry?, price?, aviso? } o null si se cancela. */
 export async function escanear() {
-  const texto = await conCamara();
-  if (texto === 'foto') return leerCodigo(await porFoto());
-  if (texto === 'teclado') return leerCodigo(await escribirlo());
-  return leerCodigo(texto);
+  const leido = await conCamara();
+  if (leido === 'foto') return porFoto();
+  if (leido === 'teclado') return escribirlo();
+  return leido;
 }
 
 /** Un código que sigue delante de la cámara no cuenta otra vez hasta que se aparta este rato. */
@@ -101,17 +104,19 @@ function conCamara(alLeer) {
         vistos.set(leido.code, Date.now());
       }
     }
-    function alVer(texto) {
-      const leido = leerCodigo(texto);
-      const reciente = Date.now() - (vistos.get(leido.code) ?? 0) < ESPERA_REPETIDO_MS;
-      vistos.set(leido.code, Date.now());
+    function alVer(leido) {
+      const clave = leido.code ?? leido.error;
+      const reciente = Date.now() - (vistos.get(clave) ?? 0) < ESPERA_REPETIDO_MS;
+      vistos.set(clave, Date.now());
       if (reciente) return;
       navigator.vibrate?.(60);
-      procesar(leido);
+      if (leido.error) mensaje(leido.error);
+      else if (alLeer) procesar(leido);
+      else terminar(leido);
     }
     const otraForma = async (cual, pedir) => {
       if (!alLeer) return terminar(cual);
-      return procesar(leerCodigo(await pedir()));
+      return procesar(await pedir());
     };
 
     const video = h('video', { playsInline: true, muted: true });
@@ -162,20 +167,17 @@ function conCamara(alLeer) {
           return;
         }
         try {
-          let texto = null;
-          if (nativo) texto = (await nativo.detect(video))[0]?.rawValue;
+          let textos = [];
+          if (nativo) textos = (await nativo.detect(video)).map((c) => c.rawValue);
           else if (video.videoWidth) {
             lienzo.width = video.videoWidth;
             lienzo.height = video.videoHeight;
             const ctx = lienzo.getContext('2d', { willReadFrequently: true });
             ctx.drawImage(video, 0, 0);
-            texto = await leerConZxing(ctx.getImageData(0, 0, lienzo.width, lienzo.height));
+            textos = await leerConZxing(ctx.getImageData(0, 0, lienzo.width, lienzo.height));
           }
-          if (texto && alLeer) alVer(texto);
-          else if (texto) {
-            navigator.vibrate?.(60);
-            return terminar(texto);
-          }
+          const leido = elMejor(textos);
+          if (leido) alVer(leido);
         } catch { /* un fotograma malo no importa: se prueba con el siguiente */ }
         setTimeout(mirar, 200);
       };

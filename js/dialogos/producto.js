@@ -183,7 +183,9 @@ export function abrirFormulario(original, borrador = {}) {
 
   // ---------- Códigos ----------
   const zonaCodigos = h('div', { class: 'pila' });
+  const leerEscrito = () => leerCodigo(codigo.value, { aMano: true });
   const codigo = h('input', { inputMode: 'numeric', placeholder: 'Código de barras', 'aria-label': 'Código de barras', autocomplete: 'off' });
+  conAviso(codigo, () => leerEscrito()?.error ?? '');
   function pintarCodigos() {
     pintarRepartir();
     zonaCodigos.replaceChildren(
@@ -193,9 +195,19 @@ export function abrirFormulario(original, borrador = {}) {
       ...alias.map((a) => h('div', { class: 'quitable' }, h('span', {}, `En el ticket: ${a}`),
         h('button', { type: 'button', 'aria-label': `Quitar En el ticket: ${a}`, onclick: () => { alias = alias.filter((x) => x !== a); pintarCodigos(); } }, '✕'))));
   }
+  /** La fecha del código es la del envase: para lo que no tiene fecha o, si no, en lugar de una orientativa. */
+  async function ponerFechaLeida({ code, expiry, aviso }) {
+    if (aviso) await avisar(aviso);
+    if (!expiry) return;
+    const n = Math.min(cantidad.leer() ?? 0, codigos.find((c) => c.code === code)?.qty ?? 1);
+    if (sinFecha() > 0) fechaNueva.value ||= expiry;
+    else if (lotes.some((l) => l.approx)) lotes = m.confirmarFecha(m.producto({ ...p, location: sitio, quantity: cantidad.leer(), lots: lotes, opened: abiertos }), n, expiry).lots;
+    pintarLotes();
+  }
   async function ponerCodigo(leido) {
     codigo.value = '';
-    if (!leido || codigos.some((c) => c.code === leido.code)) return;
+    if (!leido) return;
+    if (codigos.some((c) => c.code === leido.code)) { await ponerFechaLeida(leido); return; }
     const otro = articulos().find((x) => x.id !== p.id && m.tieneCodigo(x, leido.code) && comparable(x.name) !== comparable(nombre.value));
     const copiar = otro && !original && !nombre.value.trim();
     if (otro && !copiar && !(await confirmar(`Ese código ya es de «${otro.name}». ¿Lo pongo también aquí?`, { titulo: 'Código repetido', aceptar: 'Ponerlo' }))) return;
@@ -204,7 +216,7 @@ export function abrirFormulario(original, borrador = {}) {
       ajustarCantidad(1, qty);
     };
     codigos = [...codigos, { code: leido.code, qty: 1 }];
-    if (leido.expiry && !fechaNueva.value) fechaNueva.value = leido.expiry;
+    await ponerFechaLeida(leido);
     if (copiar) copiarDe(otro, ponerUnidades, leido.code);
     if (leido.price !== undefined && !precio.value) precio.value = enCampo(leido.price);
     pintarCodigos();
@@ -268,7 +280,7 @@ export function abrirFormulario(original, borrador = {}) {
         zonaCodigos,
         h('div', { class: 'con-boton' }, codigo,
           boton('primario', async () => {
-            if (codigo.value.trim()) return ponerCodigo(leerCodigo(codigo.value));
+            if (codigo.value.trim()) return codigo.reportValidity() && ponerCodigo(leerEscrito());
             return ponerCodigo(await escanear());
           }, '📷 Código')),
         h('div', { class: 'dos' },
@@ -298,7 +310,8 @@ export function abrirFormulario(original, borrador = {}) {
     if (!texto) return nombre.focus();
     if (!camposBien(v.el)) return undefined;
     if (codigo.value.trim()) {
-      const leido = leerCodigo(codigo.value);
+      const leido = leerEscrito();
+      await ponerFechaLeida(leido);
       if (!codigos.some((c) => c.code === leido.code)) codigos = [...codigos, { code: leido.code, qty: 1 }];
     }
     const total = cantidad.leer() ?? 0;
