@@ -8,11 +8,11 @@ Actualizado el 30-12-2026. Máximo una página.
 |---|---|---|
 | Publicada | 1.4 | Rama `main` y etiqueta `v1.4`, desde el 29-12-2026. Comprobado: la web sirve justo ese código. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
 | Anteriores | 1.3, 1.2 y 1.1 | Etiquetas `v1.3`, `v1.2` y `v1.1` |
-| En curso | Sin número | Rama `desarrollo`, con lo de «Pendiente de publicar». Ese cambio aún no está subido a GitHub |
+| En curso | Sin número | Rama `desarrollo`, también en GitHub, con lo de «Pendiente de publicar». Subirla no cambia la app publicada, que sale de `main` |
 
-## Pendiente de publicar
+## Pendiente de publicar (1.5)
 
-- **«Se ha acabado» por secciones**: en la lista, sigue las mismas secciones y el mismo orden que «Por comprar», también al cambiarlo en Opciones. Probado en el ordenador con productos inventados; falta en un móvil.
+- **«Se ha acabado» por secciones** (hecho): en la lista, sigue las mismas secciones y el mismo orden que «Por comprar», también al cambiarlo en Opciones. Probado en el ordenador con productos inventados; falta en un móvil.
 
 Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.5.
 
@@ -40,9 +40,9 @@ Probado en el ordenador: 81 pruebas automáticas y, en pantalla de tamaño móvi
 ## Falta
 
 - Elegir diseño (ver Decisiones).
-- Los fallos menos graves del informe, 8 correcciones:
-  - Medios: cantidades disparatadas, fechas disparatadas, lista que no entiende cómo se escribe, respuestas de la IA con adornos, «Deshacer» que deshace de más, códigos que no son de producto.
-  - Leves: el producto cambia mientras se edita, botones pequeños.
+- Los fallos menos graves del informe. Comprobados el 30-12-2026 con datos inventados: siguen todos menos «Deshacer», que en uso normal ya va bien. Falta que el usuario decida cuáles se arreglan:
+  - Medios: cantidades disparatadas, fechas disparatadas, lista que no entiende cómo se escribe, respuestas de la IA con adornos (en parte), códigos que no son de producto.
+  - Leves: el producto cambia mientras se edita (solo con la app abierta en dos ventanas), botones pequeños.
   - La 1.4 ya quita las negritas de la respuesta de la IA; faltan las líneas numeradas.
 - Total negativo en un ticket (descuentos mayores que la compra): la 1.2 no dejaba guardarlo. Desde la 1.4 avisa, pero deja, porque «Guardar» está siempre activo. Decidir si se vuelve a impedir.
 - Probar en un móvil la 1.2, la 1.3 y la 1.4. En la 1.4, lo primero: ticket de Mercadona y de Alcampo con una IA real, fotos de envases, un ticket largo y ver si recuerda lo corregido.
