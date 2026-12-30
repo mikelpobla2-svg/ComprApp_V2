@@ -167,7 +167,7 @@ export function lista() {
       porPasillos(pendientes).map((g) => [cabeceraPasillo(g), g.productos.map(fila)]),
       hechos.length > 0 && [h('h3', { class: 'pasillo' }, `✓ En el carro (${hechos.length})`), hechos.map(fila)],
       faltan.length > 0 && seccion({ id: 'falta', clase: 'falta', titulo: '📭 Se ha acabado', cuenta: faltan.length, plegadaAlPrincipio: true },
-        faltan.map((p) => tarjeta(p))),
+        porPasillos(faltan).map((g) => [cabeceraPasillo(g), g.productos.map((p) => tarjeta(p))])),
     ],
     barra: todos.length > 0 && barraTotal(todos),
   };

@@ -1,6 +1,6 @@
 # Estado de ComprApp
 
-Actualizado el 29-12-2026. Máximo una página.
+Actualizado el 30-12-2026. Máximo una página.
 
 ## Versiones
 
@@ -8,11 +8,13 @@ Actualizado el 29-12-2026. Máximo una página.
 |---|---|---|
 | Publicada | 1.4 | Rama `main` y etiqueta `v1.4`, desde el 29-12-2026. Comprobado: la web sirve justo ese código. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
 | Anteriores | 1.3, 1.2 y 1.1 | Etiquetas `v1.3`, `v1.2` y `v1.1` |
-| En curso | Sin número | Rama `desarrollo`, también en GitHub. Mismo código que `main`; solo cambia este archivo |
+| En curso | Sin número | Rama `desarrollo`, con lo de «Pendiente de publicar». Ese cambio aún no está subido a GitHub |
 
 ## Pendiente de publicar
 
-Nada. Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.5.
+- **«Se ha acabado» por secciones**: en la lista, sigue las mismas secciones y el mismo orden que «Por comprar», también al cambiarlo en Opciones. Probado en el ordenador con productos inventados; falta en un móvil.
+
+Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.5.
 
 ## Hecho en la 1.4
 
