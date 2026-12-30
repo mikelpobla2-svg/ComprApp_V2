@@ -40,6 +40,9 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - **Peso** (`varies`): entra siempre como 1, sin preguntar ni mostrar los kilos. Las piezas se cuentan después en casa y conservan fecha y precio.
 - **Aviso de versión nueva**: se busca al abrir y al volver a la app, y se queda hasta tocar «Actualizar» o «Luego».
 - **Corregir una compra no toca lo que hay en casa**, solo el gasto y, si el producto seguía con ese precio, su precio.
+- **Compartir la casa** (fase 4, en pruebas): sin `firebaseConfig` en `js/config.js` no se ve, no se carga Firebase ni se guarda para usar sin conexión. Solo la web de prueba la lleva. Todo lo que habla con Firebase está en `js/servicios/nube.js`.
+- **Cambios en la casa, con `runTransaction`**: no se ven hasta que el servidor los acepta ni quedan pendientes sin conexión. Entrar con código es la excepción (`writeBatch`). Si algo tarda 15 segundos o se corta, se tira la conexión para que no se aplique más tarde.
+- **`vendor/firebase`** es la 13.5.1 oficial; solo cambia la ruta de `firebase-app.js`. Las reglas de la base de datos están en `../comprapp-prueba/reglas`: no aflojarlas para que algo funcione.
 - **Colores con `light-dark()`** en `css/base.css`. Necesita navegadores de mediados de 2024 en adelante.
 
 ## Cómo está hecho
@@ -55,6 +58,7 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 | `js/dialogos/` | Ventanas: producto, mover, escanear, ticket, varios, reparto, corregir compra, novedades. `linea.js` son los campos comunes de una línea de compra. |
 | `js/servicios/` | Cámara, códigos GS1, catálogos, fotos, compartir, textos para la IA. |
 | `js/util/` | `h()` crea elementos (el texto nunca se interpreta como HTML), ventanas, fechas, texto. |
+| `herramientas/` | `preparar.ps1`, `servidor.ps1`, `web-de-prueba.ps1` (hace `../comprapp-casa-prueba` con lo de `prueba/`; no la sube) y `probar-casa.mjs` (recorrido de «Compartir mi casa» con simuladores; pide Java 21). |
 | `css/cocina.css`, `cocina-dibujo.js` | La cocina de inicio, recuperada de Nevera. |
 
 Todo cambio de datos pasa por `aplicar()` o `hacer()`:

@@ -1,5 +1,5 @@
 // Generado por herramientas/preparar.ps1. No editar a mano.
-self.HUELLA = '84ac84d1909d';
+self.HUELLA = '6035e50e66b4';
 self.ARCHIVOS = [
   './',
   './css/base.css',
@@ -13,6 +13,7 @@ self.ARCHIVOS = [
   './js/acciones.js',
   './js/app.js',
   './js/ayuda.js',
+  './js/config.js',
   './js/datos/bd.js',
   './js/datos/caducidades.js',
   './js/datos/clasificar.js',
@@ -33,6 +34,7 @@ self.ARCHIVOS = [
   './js/dialogos/varios.js',
   './js/navegacion.js',
   './js/pantallas/almacen.js',
+  './js/pantallas/casa.js',
   './js/pantallas/cocina-dibujo.js',
   './js/pantallas/gastos.js',
   './js/pantallas/inicio.js',
@@ -47,6 +49,7 @@ self.ARCHIVOS = [
   './js/servicios/fotos.js',
   './js/servicios/ia.js',
   './js/servicios/instrucciones-ia.js',
+  './js/servicios/nube.js',
   './js/util/dialogo.js',
   './js/util/dom.js',
   './js/util/fechas.js',

@@ -2,6 +2,7 @@
 
 import { h, boton } from './util/dom.js';
 import { mensajeFijo, ocultarMensaje, ventanaSinGuardar } from './util/dialogo.js';
+import { abrirNube } from './servicios/nube.js';
 import { articulos, alCambiar, cargar } from './datos/estado.js';
 import { caducanPronto, SITIOS } from './datos/modelo.js';
 import { protegerDatos } from './datos/copia.js';
@@ -231,4 +232,5 @@ try {
   console.error(e);
   raiz.replaceChildren(h('p', { class: 'vacio' }, 'No se han podido abrir los datos. Cierra otras ventanas de ComprApp y vuelve a entrar. Si navegas en modo privado, usa una ventana normal.'));
 }
+abrirNube().catch((e) => console.warn('Sin compartir:', e));
 activarSinConexion().catch((e) => console.warn('Sin modo sin conexión:', e));

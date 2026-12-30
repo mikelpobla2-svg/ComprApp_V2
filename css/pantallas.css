@@ -107,6 +107,28 @@
 .panel > button:not(.primario, .enlace) { background: var(--bg); border: 1px solid var(--line); }
 .panel.fila { display: flex; align-items: center; justify-content: space-between; }
 .panel.fila small { display: block; margin-top: 2px; color: var(--muted); }
+
+/* Compartir mi casa: letra y botones más grandes. */
+.casa { font-size: 1.08rem; }
+.casa .pista { font-size: .95rem; }
+.casa .pila > button:not(.enlace) { min-height: 54px; padding: 13px; font-weight: 700; border-radius: 14px; }
+.casa .pila > button:not(.primario, .peligro, .enlace), .invitacion .dos button { background: var(--bg); border: 1px solid var(--line); }
+.casa button.enlace { min-height: 48px; font-size: 1rem; }
+.casa label { gap: 6px; font-weight: 650; }
+.casa .nota { padding: 12px 14px; line-height: 1.4; background: var(--bg); border-radius: 14px; }
+.casa .nota.error { color: var(--red); border: 1px solid var(--red); }
+.sin-red:not([hidden]) + .nota { display: none; }
+.casa[inert] .pila { opacity: .5; }
+.nombre-casa { font-size: 1.35rem; font-weight: 750; }
+.gente { display: grid; gap: 8px; padding: 0; list-style: none; }
+.gente li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 8px 12px; background: var(--bg); border-radius: 14px; }
+.gente span { min-width: 0; }
+.gente small { display: block; color: var(--muted); }
+.gente button { flex: none; min-height: 48px; padding: 0 14px; border-radius: 12px; }
+.invitacion { display: grid; gap: 6px; padding: 14px; text-align: center; border: 1.5px dashed var(--line); border-radius: 14px; }
+.invitacion b { font-size: 1.5rem; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.invitacion small { color: var(--muted); }
+.invitacion .dos button { min-height: 50px; font-weight: 700; border-radius: 12px; }
 .cifra { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
 .cambio { font-size: .88rem; font-weight: 600; color: var(--muted); }
 .sube { color: var(--red); }

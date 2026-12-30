@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Comprobar · ComprApp PRUEBA</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="iconos/icono-192.png" type="image/png">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/pantallas.css">
+  <link rel="stylesheet" href="prueba.css">
+  <link rel="stylesheet" href="comprobar.css">
+  <script type="module" src="comprobar.js"></script>
+</head>
+<body>
+  <div class="franja">PRUEBA <a href="./">Ir a la app</a></div>
+  <main>
+    <h1>Comprobar que una casa no ve a otra</h1>
+    <p id="aviso" role="status">Abriendo…</p>
+
+    <section id="fuera" class="panel casa" hidden>
+      <h3>Entra con tu cuenta</h3>
+      <form id="entrar" class="pila" novalidate>
+        <label class="pila">Correo <input name="correo" type="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label class="pila">Contraseña <input name="clave" type="password" autocomplete="current-password"></label>
+        <button class="primario">Entrar</button>
+      </form>
+    </section>
+
+    <section id="mia" class="panel casa" hidden>
+      <h3>Mi casa</h3>
+      <p id="quien"></p>
+      <div id="con-casa" class="pila">
+        <p>Identificador: <b id="id-mio"></b></p>
+        <button type="button" id="copiar">Copiar el identificador</button>
+        <button type="button" id="preparar">Preparar mi casa</button>
+        <button type="button" id="limpiar">Limpiar</button>
+        <p class="pista">«Preparar» escribe un dato inventado de cada tipo. «Limpiar» los borra.</p>
+      </div>
+      <div class="pila"><button type="button" id="salir" class="enlace">Cerrar sesión</button></div>
+    </section>
+
+    <section id="otra" class="panel casa" hidden>
+      <h3>Probar una casa</h3>
+      <form id="probar" class="pila" novalidate>
+        <label class="pila">Identificador de la casa <input name="casa" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+        <button class="primario">Probar</button>
+      </form>
+      <p class="pista">Si el identificador está mal copiado, también saldrá todo «Bloqueado». Cópialo con el botón, no a mano.</p>
+      <p id="veredicto" role="status" hidden></p>
+      <ul id="resultados"></ul>
+      <div class="pila"><button type="button" id="escuchar">Escuchar cambios</button></div>
+      <ul id="cambios" aria-live="polite"></ul>
+    </section>
+  </main>
+</body>
+</html>

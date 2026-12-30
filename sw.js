@@ -31,7 +31,7 @@ self.addEventListener('fetch', (e) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const guardado = await cache.match(request.mode === 'navigate' && !request.url.includes('/pruebas/') ? './' : request, { ignoreSearch: true });
+    const guardado = await cache.match(request.mode === 'navigate' && !/\/pruebas\/|\/comprobar\.html/.test(request.url) ? './' : request, { ignoreSearch: true });
     return guardado ?? fetch(request);
   })());
 });

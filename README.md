@@ -98,4 +98,4 @@ Si las dos apps están en la misma cuenta de GitHub y se abren en el mismo naveg
 
 ## Licencias
 
-El lector de códigos (`vendor/zxing`) es [zxing-wasm](https://github.com/Sec-ant/zxing-wasm); su licencia está en esa carpeta.
+El lector de códigos (`vendor/zxing`) es [zxing-wasm](https://github.com/Sec-ant/zxing-wasm); su licencia está en esa carpeta. `vendor/firebase` es el [SDK de Firebase](https://github.com/firebase/firebase-js-sdk) de Google, con licencia Apache 2.0.

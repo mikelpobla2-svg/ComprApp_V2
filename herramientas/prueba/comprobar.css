@@ -1,0 +1,9 @@
+main { max-width: 600px; margin: 0 auto; }
+h1 { font-size: 1.3rem; }
+#id-mio { user-select: all; overflow-wrap: anywhere; }
+#resultados, #cambios { display: grid; gap: 6px; padding: 0; list-style: none; }
+#resultados li { display: flex; justify-content: space-between; gap: 12px; }
+#veredicto { font-size: 1.25rem; font-weight: 750; }
+.bloqueado { color: var(--green); }
+.permitido { color: var(--red); }
+.sin { color: var(--amber); }

@@ -1,4 +1,4 @@
-// Opciones: copia de seguridad, aspecto, pasillos y ayuda.
+// Opciones: copia de seguridad, compartir la casa, aspecto, pasillos y ayuda.
 
 import { h, boton, selector, pista } from '../util/dom.js';
 import { ventana, avisar, confirmar, mensaje, ocultarMensaje } from '../util/dialogo.js';
@@ -8,7 +8,9 @@ import { PASILLOS } from '../datos/clasificar.js';
 import { ajuste, ponerAjuste, articulos, compras } from '../datos/estado.js';
 import { leerNevera } from '../datos/bd.js';
 import { descargarCopia, leerCopia, importarCopia, copiaAnterior, deshacerImportacion } from '../datos/copia.js';
+import { firebaseConfig } from '../config.js';
 import { fichas } from '../dialogos/novedades.js';
+import { panelCasa } from './casa.js';
 import { ordenPasillos } from './lista.js';
 import { GUIA, NOVEDADES, VERSION } from '../ayuda.js';
 
@@ -111,6 +113,7 @@ export function opciones() {
         boton('', importarArchivo, 'Importar copia (ComprApp o Nevera)'),
         boton('', traerDeNevera, '🧊 Traer los datos de Nevera'),
         copiaAnterior() && boton('enlace', volverAtras, `Deshacer la última importación (${corta(copiaAnterior().cuando.slice(0, 10))})`)),
+      firebaseConfig && panelCasa(),
       h('section', { class: 'panel' },
         h('h3', {}, '🌗 Aspecto'),
         selector([['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']], ajuste('tema', 'auto'), async (t) => { await ponerAjuste('tema', t); aplicarTema(); })),

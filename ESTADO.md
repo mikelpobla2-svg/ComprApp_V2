@@ -9,10 +9,20 @@ Actualizado el 30-12-2026. Máximo una página.
 | Publicada | 1.6 | Rama `main` y etiqueta `v1.6`, desde el 30-12-2026. Comprobado: la web sirve justo ese código. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
 | Anteriores | 1.5, 1.4, 1.3, 1.2 y 1.1 | Etiquetas `v1.5` (punto de vuelta antes de compartir la casa), `v1.4`, `v1.3`, `v1.2` y `v1.1` |
 | En curso | Sin número | Rama `desarrollo`, también en GitHub. Ahora no tiene cambios de la app sin publicar. Subirla no cambia la app publicada, que sale de `main` |
+| De prueba | Sin número | Rama `fase-4-casa`, solo en este ordenador. Ver «Fase 4» |
 
 ## Pendiente de publicar
 
 Nada. Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.7.
+
+## Fase 4, parte 1: cuenta, casa e invitaciones (rama `fase-4-casa`)
+
+- **Hecho**: «Compartir mi casa» en Opciones: cuenta, crear casa, invitar con código, entrar, quitar, pasar el cargo, salir y borrar. Todavía no se comparte ningún producto, compra ni foto. En ComprApp está apagado: `js/config.js` vacío, y no se ve ni se conecta.
+- **Web de prueba**: carpeta `comprapp-casa-prueba`, para `https://comprapp-casa.github.io/prueba/`. La genera `herramientas/web-de-prueba.ps1`. **Sin subir**: se sube cuando el usuario diga «sube la prueba». Lleva `comprobar.html`, para ver que una casa no entra en otra.
+- **Probado en el ordenador**, con simuladores y personas inventadas: 95 pruebas de la app, 93 de las reglas y 33 pasos del recorrido con tres navegadores (`herramientas/probar-casa.mjs`).
+- **Falta, con la base de datos real y en móviles** (lo hace el usuario): el correo de confirmación, crear, invitar, quitar con la app abierta y `comprobar.html` desde otra cuenta. Mirar sobre todo que quien administra ve las invitaciones pendientes: es la consulta en la que el simulador y Firebase podrían no coincidir.
+- **Por decidir**: si falla la red, Firebase pide una imagen vacía a `www.google.com` para saber si hay internet. No lleva datos.
+- La parte 2, compartir los datos, no está aprobada.
 
 ## Hecho en la 1.6
 
@@ -56,7 +66,7 @@ Probado en el ordenador: 81 pruebas automáticas y, en pantalla de tamaño móvi
 
 ## Decisiones
 
-- **Compartir la casa por internet**: desde el 30-12-2026 se prepara ComprApp para ello. La etiqueta `v1.5` es el punto de vuelta, anterior a estos cambios. La fase 3 sigue siendo solo local; lo online empieza en la fase 4, aún sin aprobar.
+- **Compartir la casa por internet**: desde el 30-12-2026 se prepara ComprApp para ello. La etiqueta `v1.5` es el punto de vuelta, anterior a estos cambios. La fase 3 es solo local; lo online empieza en la fase 4.
 - **Un solo repositorio**: las mejoras se prueban en `desarrollo` y se publican desde `main`. Compartir será opcional; sin activarlo, la app debe seguir funcionando en local y sin cuenta.
 - **Si se abandona lo online**: se vuelve a publicar el código de `v1.5`, o el de la última versión solo local, con un número nuevo y sin borrar el historial.
 - **Diseño: de cero.** El usuario borró a propósito la carpeta `propuestas-diseno`; no hay que recuperarla ni partir de aquellas propuestas.
