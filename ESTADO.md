@@ -18,7 +18,7 @@ Nada. Cada cambio se apunta aquí; el número de versión se pone solo al public
 ## Fase 4, parte 1: cuenta, casa e invitaciones (rama `fase-4-casa`)
 
 - **Hecho**: «Compartir mi casa» en Opciones: cuenta, crear casa, invitar con código, entrar, quitar, pasar el cargo, salir y borrar. Todavía no se comparte ningún producto, compra ni foto. En ComprApp está apagado: `js/config.js` vacío, y no se ve ni se conecta.
-- **Web de prueba**: carpeta `comprapp-casa-prueba`, para `https://comprapp-casa.github.io/prueba/`. La genera `herramientas/web-de-prueba.ps1`. **Sin subir**: se sube cuando el usuario diga «sube la prueba». Lleva `comprobar.html`, para ver que una casa no entra en otra.
+- **Web de prueba**: carpeta `comprapp-casa-prueba`, para `https://comprapp-casa.github.io/prueba/`. La genera `herramientas/web-de-prueba.ps1`. Subida el 30-12-2026 (`4c4160f`); falta que el usuario active Pages. Cada subida, solo cuando diga «sube la prueba». Lleva `comprobar.html`, para ver que una casa no entra en otra.
 - **Probado en el ordenador**, con simuladores y personas inventadas: 95 pruebas de la app, 93 de las reglas y 33 pasos del recorrido con tres navegadores (`herramientas/probar-casa.mjs`).
 - **Falta, con la base de datos real y en móviles** (lo hace el usuario): el correo de confirmación, crear, invitar, quitar con la app abierta y `comprobar.html` desde otra cuenta. Mirar sobre todo que quien administra ve las invitaciones pendientes: es la consulta en la que el simulador y Firebase podrían no coincidir.
 - **Por decidir**: si falla la red, Firebase pide una imagen vacía a `www.google.com` para saber si hay internet. No lleva datos.
