@@ -1,6 +1,6 @@
 # ComprApp
 
-App para el móvil que lleva la cuenta de lo que hay en casa, lo que caduca, lo que falta por comprar y lo que se gasta. Se instala como una app, funciona sin conexión y no necesita cuenta. Los datos se quedan en el dispositivo.
+App para el móvil que lleva la cuenta de lo que hay en casa, lo que caduca, lo que falta por comprar y lo que se gasta. Se instala como una app, funciona sin conexión y no necesita cuenta. Sin cuenta, los datos se quedan solo en el dispositivo. Si quieres, puedes compartir la casa con otras personas; entonces se guardan también en internet (ver «Compartir la casa»).
 
 ## Qué hace
 
@@ -13,10 +13,20 @@ App para el móvil que lleva la cuenta de lo que hay en casa, lo que caduca, lo 
 - **Gastos**: por meses y días, reparto y corrección de compras, precios y lo que se ha tirado.
 - **Recetas**: prepara el texto para pedir recetas con lo que caduca antes.
 - **Copia de seguridad**: exportar, importar y traer los datos de la app Nevera.
+- **Compartir mi casa** (opcional): varias personas ven y cambian lo mismo, también sin conexión.
+
+## Compartir la casa
+
+- **Es opcional.** Sin crear cuenta, todo sigue solo en el móvil, como siempre.
+- **Dónde se guarda.** Al compartir, los datos de la casa se guardan en Firebase, un servicio de Google, en Madrid. El correo y la contraseña los guarda Google aparte, en Estados Unidos.
+- **Quién lo ve.** Toda la casa: productos, lista, compras, fotos y también los gastos. Una casa no ve los datos de otra.
+- **Quien administra el proyecto de Firebase** puede ver los datos de todas las casas desde su web. Las contraseñas, no.
+- **Lo que tenías antes** se queda aparte en tu móvil, sin cambios, y vuelve si sales de la casa.
 
 ## Qué sale del móvil
 
 - Al escanear un código desconocido, se consulta **solo ese código** en los catálogos gratuitos Open Food Facts, Open Beauty Facts y Open Products Facts. También se descarga la foto del producto.
+- Si compartes la casa, sus datos, tu correo y tu contraseña van a Firebase. Sin cuenta, nada.
 - Las fotos de tickets y la lista para recetas solo se envían si tú las compartes con tu app de IA.
 
 ## Arrancarla en el ordenador
@@ -86,7 +96,7 @@ En uno o dos minutos la app mostrará «Hay una versión nueva» con el botón *
    - **Android (Chrome)**: menú ⋮ → *Añadir a pantalla de inicio* o *Instalar aplicación*.
    - **iPhone (Safari)**: Compartir → *Añadir a pantalla de inicio*.
 
-El código es público, pero tus productos y gastos no: están solo en tu móvil. No subas aquí copias de seguridad (`.gitignore` ya las bloquea).
+El código es público, pero tus productos y gastos no: están en tu móvil y, si compartes la casa, en Firebase, protegidos por sus reglas. No subas aquí copias de seguridad (`.gitignore` ya las bloquea).
 
 ## Traer los datos de Nevera
 

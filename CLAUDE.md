@@ -40,7 +40,7 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - **Peso** (`varies`): entra siempre como 1, sin preguntar ni mostrar los kilos. Las piezas se cuentan después en casa y conservan fecha y precio.
 - **Aviso de versión nueva**: se busca al abrir y al volver a la app, y se queda hasta tocar «Actualizar» o «Luego».
 - **Corregir una compra no toca lo que hay en casa**, solo el gasto y, si el producto seguía con ese precio, su precio.
-- **Compartir la casa** (fase 4, en pruebas): sin `firebaseConfig` en `js/config.js` no se ve, no se carga Firebase ni se guarda para usar sin conexión. Solo la web de prueba la lleva. Todo lo que habla con Firebase está en `js/servicios/nube.js`.
+- **Compartir la casa**: `js/config.js` lleva el proyecto definitivo, `comprapp-compartida`; su clave web es pública y puede estar en el repositorio. Con `firebaseConfig = null` no se ve, no se carga Firebase ni se guarda para usar sin conexión. La web de prueba usa siempre `comprapp-prueba`, y las pruebas, simuladores: nunca crear cuentas, casas ni datos en `comprapp-compartida`. Todo lo que habla con Firebase está en `js/servicios/nube.js`.
 - **Los datos de la casa** van en otra base del móvil, `comprapp-casa-<id>`; `comprapp` no se toca mientras se comparte. `localStorage['comprapp-casa']` dice cuál abrir.
 - **Pendientes**: `aplicar()` guarda el cambio y lo apunta en `pendientes` a la vez. Se envían de uno en uno, y se quitan cuando lo que llega del servidor ya los incluye.
 - **`hechos`**: marcas de los últimos 30 cambios en cada producto, compra y baja del servidor. Sin ellas, una respuesta perdida suma dos veces: no quitarlas. No salen en la app ni en las copias.
@@ -67,7 +67,7 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 | `js/dialogos/` | Ventanas: producto, mover, escanear, ticket, varios, reparto, corregir compra, novedades. `linea.js` son los campos comunes de una línea de compra. |
 | `js/servicios/` | `nube.js` (Firebase), `sincro.js` (cuándo se entra, se envía y se recibe), cámara, códigos GS1, catálogos, fotos, compartir, textos para la IA. |
 | `js/util/` | `h()` crea elementos (el texto nunca se interpreta como HTML), ventanas, fechas, texto. |
-| `herramientas/` | `preparar.ps1`, `servidor.ps1`, `web-de-prueba.ps1` (hace `../comprapp-casa-prueba` con lo de `prueba/`; no la sube) y `probar-casa.mjs` (recorrido de «Compartir mi casa» con simuladores; pide Java 21; con `--datos`, lo de compartir los datos. Una tanda detrás de otra, nunca a la vez). |
+| `herramientas/` | `preparar.ps1`, `servidor.ps1`, `web-de-prueba.ps1` (hace `../comprapp-casa-prueba` con lo de `prueba/`; no la sube) y `probar-casa.mjs` (recorrido de «Compartir mi casa» con simuladores; pide Java 21; con `--datos`, lo de compartir los datos; con `--actualizar`, pasar de la versión publicada a esta y volver: al publicar, cambiar ahí `PUBLICADA`. Una tanda detrás de otra, nunca a la vez). |
 | `css/cocina.css`, `cocina-dibujo.js` | La cocina de inicio, recuperada de Nevera. |
 
 Todo cambio de datos pasa por `aplicar()` o `hacer()`:

@@ -108,7 +108,8 @@ export const GUIA = [
   { titulo: '🧾 Tickets', texto: 'Haz la foto, compártela con Gemini o ChatGPT y pega su respuesta. La app recuerda cómo llama el ticket a cada producto. En un pack, deja la cantidad y el precio del ticket y pon en «Trae» sus unidades: en casa entran sueltas. Lo mismo con la fruta o verdura a peso: 1 línea de 1,85 € con «Trae» 3 son 3 pimientos. Marca «Cambia cada vez» y te preguntará cuántas son en cada ticket. Lo nuevo espera en «Nuevos por ubicar».' },
   { titulo: '📊 Gastos', texto: 'Cada compra puede llevar nombre y reparto: solo cuenta tu parte. Si algo está mal, abre la compra y pulsa «Corregir». También verás lo que se ha tirado y los precios que han cambiado.' },
   { titulo: '🍳 Recetas', texto: 'Marca lo que hay que gastar primero y comparte el texto con tu IA para que te proponga recetas.' },
-  { titulo: '💾 Copias', texto: 'Tus datos viven solo en este dispositivo. Exporta una copia de vez en cuando y guárdala en otro sitio.' },
+  { titulo: '💾 Copias', texto: 'Si no compartes tu casa, tus datos viven solo en este dispositivo. Exporta una copia de vez en cuando y guárdala en otro sitio.' },
+  { titulo: '🏡 Compartir mi casa', texto: 'Es opcional y está en ⚙ Opciones. Sin cuenta, todo sigue solo en tu móvil. Si compartes, los datos de la casa se guardan en Firebase, un servicio de Google, en Madrid. Los ve y los cambia toda la casa: productos, lista, compras y también los gastos. Tu correo y tu contraseña los guarda Google aparte, en Estados Unidos. Quien administra el proyecto de Firebase de esta app también puede ver los datos de las casas desde su web.' },
 ];
 
 export const COPIAS_EN_CASA = { titulo: '💾 Copias', texto: 'Los datos de la casa los compartís entre todos. Exporta una copia de vez en cuando y guárdala en otro sitio. Lo que tenías antes sigue aparte en este móvil y vuelve si sales de la casa.' };

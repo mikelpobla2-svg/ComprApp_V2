@@ -15,9 +15,11 @@ export class Aviso extends Error {}
 const TARDA = 'Está tardando demasiado. Comprueba internet y vuelve a intentarlo.';
 const SIN_RED = 'No hay conexión. Comprueba internet y vuelve a intentarlo.';
 const NO_COINCIDE = 'El correo o la contraseña no son correctos.';
+export const MIN_CLAVE = 10; // Firebase, si no se le dice otra cosa, admite 6
+const CORTA = `La contraseña es demasiado corta. Pon al menos ${MIN_CLAVE} letras o números.`;
 export const CODIGO_MALO = 'Ese código no vale. Pide otro.';
 const ERRORES = {
-  'auth/weak-password': 'La contraseña es demasiado corta. Pon al menos 6 letras o números.',
+  'auth/weak-password': CORTA,
   'auth/password-does-not-meet-requirements': 'Esa contraseña no vale. Prueba con una más larga, con letras y números.',
   'auth/missing-password': 'Escribe la contraseña.',
   'auth/missing-email': 'Escribe tu correo.',
@@ -154,6 +156,7 @@ export const entrar = (correo, clave) => intentar(() => fb.signInWithEmailAndPas
 
 /** Devuelve lo que hay que decir. */
 export const crearCuenta = (correo, clave) => intentar(async () => {
+  if (clave && clave.length < MIN_CLAVE) throw new Aviso(CORTA);
   const { user } = await fb.createUserWithEmailAndPassword(auth, correo, clave);
   try {
     await fb.sendEmailVerification(user);

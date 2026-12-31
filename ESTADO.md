@@ -9,31 +9,42 @@ Actualizado el 31-12-2026. Máximo una página.
 | Publicada | 1.6 | Rama `main` y etiqueta `v1.6`, desde el 30-12-2026. Comprobado: la web sirve justo ese código. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
 | Anteriores | 1.5, 1.4, 1.3, 1.2 y 1.1 | Etiquetas `v1.5` (punto de vuelta antes de compartir la casa), `v1.4`, `v1.3`, `v1.2` y `v1.1` |
 | En curso | Sin número | Rama `desarrollo`, también en GitHub. Ahora no tiene cambios de la app sin publicar. Subirla no cambia la app publicada, que sale de `main` |
-| De prueba | Sin número | Rama `fase-4-casa`, solo en este ordenador. Ver «Fase 4» |
+| Casi lista (falta la clave) | Sin número | Rama `fase-4-casa`, solo en este ordenador. Lleva «Compartir mi casa» activado. Ver «Fase 5» |
 
 ## Pendiente de publicar
 
-Nada. Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.7.
+Cada cambio se apunta aquí; el número de versión se pone solo al publicar. Para la próxima, la 1.7:
+
+- **Compartir mi casa** (opcional): cuenta, casa, invitaciones, y productos, lista, compras, gastos y fotos iguales para todos, también sin conexión.
+- Contraseña de al menos 10 letras o números.
+- Ayuda y README: qué se guarda en internet, dónde y quién lo ve.
+- Guardar un producto pone «Guardando…», y añadirlo otra vez mientras tanto pregunta.
+
+## Fase 5: activar «Compartir mi casa» (rama `fase-4-casa`)
+
+- **Hecho**: `js/config.js` apunta al proyecto definitivo, `comprapp-compartida`. La web de prueba sigue en `comprapp-prueba` y las pruebas no llegan al definitivo.
+- **FALTA LA CLAVE**: `apiKey` llegó tapada con puntos. No publicar sin ponerla y volver a pasar `preparar.ps1`.
+- **Probado** con datos inventados y simuladores (`probar-casa.mjs --actualizar`): de la 1.6 a esta, datos idénticos; sin cuenta, guarda lo mismo que la 1.6, también sin conexión; si Firebase no carga, abre y guarda; tras compartir, la 1.6 enseña lo propio intacto.
+- **Antes de que alguien lo use, en `comprapp-compartida`** (lo hace el usuario): reglas publicadas, «Correo y contraseña» activado, contraseña mínima de 10 y su correo en `puedenCrear`.
 
 ## Fase 4, parte 1: cuenta, casa e invitaciones (rama `fase-4-casa`)
 
-- **Hecho**: «Compartir mi casa» en Opciones: cuenta, crear casa, invitar con código, entrar, quitar, pasar el cargo, salir y borrar. En ComprApp está apagado: `js/config.js` vacío, y no se ve ni se conecta.
-- **Web de prueba**: carpeta `comprapp-casa-prueba`, para `https://comprapp-casa.github.io/prueba/`. La genera `herramientas/web-de-prueba.ps1`. Subida el 30-12-2026 (`4c4160f`); falta que el usuario active Pages. Cada subida, solo cuando diga «sube la prueba». Lleva `comprobar.html`, para ver que una casa no entra en otra.
+- **Hecho**: «Compartir mi casa» en Opciones: cuenta, crear casa, invitar con código, entrar, quitar, pasar el cargo, salir y borrar. Activado desde la fase 5.
+- **Web de prueba**: carpeta `comprapp-casa-prueba`, para `https://comprapp-casa.github.io/prueba/`. La genera `herramientas/web-de-prueba.ps1`. Subida el 30-12-2026 (`4c4160f`). Cada subida, solo cuando diga «sube la prueba». Lleva `comprobar.html`, para ver que una casa no entra en otra.
 - **Probado en el ordenador**, con simuladores y personas inventadas: 100 pruebas de la app, 93 de las reglas y 33 pasos del recorrido con tres navegadores (`herramientas/probar-casa.mjs`).
-- **Falta, con la base de datos real y en móviles** (lo hace el usuario): el correo de confirmación, crear, invitar, quitar con la app abierta y `comprobar.html` desde otra cuenta. Mirar sobre todo que quien administra ve las invitaciones pendientes: es la consulta en la que el simulador y Firebase podrían no coincidir.
+- **Probado por el usuario** en la web de prueba, con un PC y un móvil: va bien.
 - **Por decidir**: si falla la red, Firebase pide una imagen vacía a `www.google.com` para saber si hay internet. No lleva datos.
 
 ## Fase 4, parte 2: compartir los datos (rama `fase-4-casa`)
 
-- **Hecho**: productos, lista, compras, gastos, lo tirado, categorías, pasillos y fotos, iguales para toda la casa y también sin conexión. Lo de cada uno queda aparte y vuelve al salir. En ComprApp sigue apagado.
+- **Hecho**: productos, lista, compras, gastos, lo tirado, categorías, pasillos y fotos, iguales para toda la casa y también sin conexión. Lo de cada uno queda aparte y vuelve al salir.
 - **Arreglado tras probarlo en un PC y un móvil**:
   - Guardar un producto pone «Guardando…», y añadirlo otra vez mientras tanto pregunta «Ya tienes… aquí». Por qué tardó tanto no se sabe: en el PC no se repite.
   - Si uno mueve unidades y otro gasta esas mismas, avisa hasta tocar «Entendido» en el móvil cuyo cambio llega el último. No corrige nada.
   - Con wifi pero sin internet ya no pone «Al día». Tarda hasta 40 segundos en notarlo, sin gastar lecturas.
 - **Probado con simuladores e inventado**: 28 pruebas (`probar-casa.mjs --datos`): dos móviles, sin conexión, respuestas perdidas, al azar, salir, cortes a la mitad.
-- **Falta**: probar los tres arreglos en móviles. La web de prueba ya los lleva: subida el 31-12-2026 (`6b06349`) y comprobada, lo publicado es idéntico.
+- **Probado por el usuario** en un PC y un móvil: va bien. La web de prueba lleva los tres arreglos: subida el 31-12-2026 (`6b06349`) y comprobada, lo publicado es idéntico.
 - **Límites conocidos**: si dos cambian lo mismo sin conexión, mover unidades que otro ya gastó las cuenta de más (ahora avisa; los dos móviles tienen que estar actualizados). Y un cambio cuya respuesta se pierde podría repetirse si, antes de reintentar, ese producto recibe 30 cambios más o alguien lo borra.
-- La fase 5, pasar los datos reales, no está aprobada.
 
 ## Hecho en la 1.6
 

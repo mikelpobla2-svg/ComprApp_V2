@@ -3,6 +3,7 @@
 // Hace falta: Node 22+, Java 21 en el PATH, Chrome, openssl (viene con Git) y ../comprapp-prueba/reglas.
 // Uso: node herramientas/probar-casa.mjs           la cuenta, la casa y las invitaciones
 //      node herramientas/probar-casa.mjs --datos   compartir los datos: probar-datos.mjs
+//      node herramientas/probar-casa.mjs --actualizar   pasar de la versión publicada a esta y volver: probar-actualizar.mjs
 // Una detrás de otra: a la vez, los simuladores de cuentas se estorban. (Guarda capturas y registros en la carpeta que imprime)
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer, request } from 'node:http';
@@ -12,11 +13,13 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probarDatos } from './probar-datos.mjs';
+import { probarActualizar } from './probar-actualizar.mjs';
 
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 const REGLAS = join(RAIZ, '../comprapp-prueba/reglas/firestore.rules');
-const PROYECTO = process.argv.includes('--datos') ? 'demo-comprapp-datos' : 'demo-comprapp';
-const MAS = process.argv.includes('--datos') ? 1000 : 0;
+const [PROYECTO, MAS] = process.argv.includes('--datos') ? ['demo-comprapp-datos', 1000] : process.argv.includes('--actualizar') ? ['demo-comprapp-actualizar', 2000] : ['demo-comprapp', 0];
+// La configuración definitiva de js/config.js no llega nunca a estos navegadores: se sirve esta o ninguna.
+const DEMO = `export const firebaseConfig = { apiKey: 'demo', authDomain: 'demo.invalid', projectId: '${PROYECTO}', appId: 'demo' };\n`;
 const P = { auth: 9199 + MAS, firestore: 8185 + MAS, tls: 9443 + MAS, web: 8190 + MAS, app: 8191 + MAS, sinMarca: 8192 + MAS };
 const GOOGLE = ['identitytoolkit.googleapis.com', 'securetoken.googleapis.com', 'firestore.googleapis.com'];
 const CHROME = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find((x) => x && existsSync(x));
@@ -29,7 +32,7 @@ if (!process.env.CARPETA_PRUEBA) {
     firestore: { rules: 'firestore.rules' },
     emulators: { auth: { port: P.auth, host: '127.0.0.1' }, firestore: { port: P.firestore, host: '127.0.0.1', websocketPort: 9150 + MAS }, ui: { enabled: false } },
   }));
-  writeFileSync(join(carpeta, 'config.js'), `export const firebaseConfig = { apiKey: 'demo', authDomain: 'demo.invalid', projectId: '${PROYECTO}', appId: 'demo' };\n`);
+  writeFileSync(join(carpeta, 'config.js'), DEMO);
   execFileSync('powershell', ['-ExecutionPolicy', 'Bypass', '-File', join(RAIZ, 'herramientas/web-de-prueba.ps1'),
     '-destino', join(carpeta, 'web'), '-configuracion', join(carpeta, 'config.js')], { stdio: 'inherit' });
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=prueba', '-keyout', join(carpeta, 'k.pem'), '-out', join(carpeta, 'c.pem')],
@@ -63,7 +66,11 @@ async function principal(carpeta) {
     return pedidos;
   };
   servir(join(carpeta, 'web'), P.web);
-  const pedidosApp = servir(RAIZ, P.app);
+  // La app sin compartir: sin configuración y, como hace entonces preparar.ps1, sin Firebase en la lista.
+  const pedidosApp = servir(RAIZ, P.app, (ruta, x) => {
+    if (ruta === '/js/config.js') return 'export const firebaseConfig = null;';
+    return ruta === '/sw-archivos.js' ? x.toString().replace(/.*vendor\/firebase\/.*\n/g, '') : x;
+  });
 
   const lineas = {};
   const enviado = []; // todo lo que sale hacia «Google», entero
@@ -210,9 +217,16 @@ async function principal(carpeta) {
     cierres.forEach((c) => c());
     process.exit(0);
   };
+  const sinDefinitivo = () => que(!enviado.some((x) => `${x.url}${x.cuerpo}`.includes('comprapp-compartida')), 'algo iba al proyecto definitivo');
   const paraDatos = { WEB, servir, carpeta, navegador, prueba, que, espera, poner, listar, confirmarCorreo, contadas, P, BD, duenio };
   if (process.argv.includes('--datos')) {
     await probarDatos(paraDatos);
+    sinDefinitivo();
+    terminar();
+  }
+  if (process.argv.includes('--actualizar')) {
+    await probarActualizar({ ...paraDatos, RAIZ, DEMO, enviado });
+    sinDefinitivo();
     terminar();
   }
   const SECRETO = 'ZZINVENTADO';
@@ -265,9 +279,10 @@ async function principal(carpeta) {
   await prueba('crear cuenta con contraseña corta avisa', async () => {
     await ana.foto('01-sin-cuenta');
     await ana.toca('Crear una cuenta');
-    await ana.escribe('ana@example.com', '123');
+    await ana.ve('de al menos 10 letras');
+    await ana.escribe('ana@example.com', '123456789');
     await ana.toca('Crear cuenta');
-    await ana.ve('al menos 6 letras');
+    await ana.ve('demasiado corta. Pon al menos 10 letras');
   });
   await prueba('crear las tres cuentas y confirmar el correo', async () => {
     await Promise.all([[ana, 'ana'], [luis, 'luis'], [eva, 'eva']].map(async ([x, n]) => {
@@ -582,6 +597,7 @@ async function principal(carpeta) {
     // Al fallar la red, Firebase pide esta imagen vacía para saber si hay internet. Viene de fábrica y no lleva datos.
     const raras = fuera.filter((x) => !/^https:\/\/www\.google\.com\/images\/cleardot\.gif(\?zx=\w+)?$/.test(x));
     que(!raras.length, raras.join());
+    sinDefinitivo();
     console.log(`        (y ${fuera.length} veces la imagen vacía de Google, solo con la red cortada)`);
   });
 

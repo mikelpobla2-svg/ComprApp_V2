@@ -1,5 +1,5 @@
 // Generado por herramientas/preparar.ps1. No editar a mano.
-self.HUELLA = '08a52d3a4d94';
+self.HUELLA = '5e10eb449b8b';
 self.ARCHIVOS = [
   './',
   './css/base.css',
@@ -57,6 +57,9 @@ self.ARCHIVOS = [
   './js/util/fechas.js',
   './js/util/texto.js',
   './manifest.webmanifest',
+  './vendor/firebase/firebase-app.js',
+  './vendor/firebase/firebase-auth.js',
+  './vendor/firebase/firebase-firestore.js',
   './vendor/zxing/zxing_reader.wasm',
   './vendor/zxing/zxing-reader.js',
 ];

@@ -8,6 +8,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path $PSScriptRoot
+if ([IO.File]::ReadAllText($configuracion) -match 'comprapp-compartida') { throw 'La web de prueba no puede usar el proyecto definitivo' }
 $remoto = 'https://github.com/comprapp-casa/prueba.git'
 $app = 'index.html', 'manifest.webmanifest', 'sw.js', '.nojekyll', 'css', 'js', 'iconos', 'vendor'
 $extra = 'comprobar.html', 'comprobar.js', 'comprobar.css', 'prueba.css'
