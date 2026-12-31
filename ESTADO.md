@@ -6,7 +6,7 @@ Actualizado el 31-12-2026. Máximo una página.
 
 | | Versión | Dónde |
 |---|---|---|
-| Publicada | 1.7 | Rama `main` y etiqueta `v1.7`, desde el 31-12-2026. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
+| Publicada | 1.7 | Rama `main` y etiqueta `v1.7`, desde el 31-12-2026. Comprobado: la web sirve justo ese código. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
 | Anteriores | 1.6 a 1.1 | Etiquetas `v1.6` (punto de vuelta: la última sin compartir la casa), `v1.5`, `v1.4`, `v1.3`, `v1.2` y `v1.1` |
 | En curso | Sin número | Rama `desarrollo`, también en GitHub. Ahora no tiene cambios de la app sin publicar. Subirla no cambia la app publicada, que sale de `main` |
 
