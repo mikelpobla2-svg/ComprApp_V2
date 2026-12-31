@@ -31,7 +31,7 @@ Nada. Cada cambio se apunta aquí; el número de versión se pone solo al public
   - Si uno mueve unidades y otro gasta esas mismas, avisa hasta tocar «Entendido» en el móvil cuyo cambio llega el último. No corrige nada.
   - Con wifi pero sin internet ya no pone «Al día». Tarda hasta 40 segundos en notarlo, sin gastar lecturas.
 - **Probado con simuladores e inventado**: 28 pruebas (`probar-casa.mjs --datos`): dos móviles, sin conexión, respuestas perdidas, al azar, salir, cortes a la mitad.
-- **Falta**: probar los tres arreglos en móviles. La web de prueba publicada es la del 30-12-2026 (`25371f1`), sin ellos. La nueva está hecha pero **sin subir**: solo cuando diga «sube la prueba».
+- **Falta**: probar los tres arreglos en móviles. La web de prueba ya los lleva: subida el 31-12-2026 (`6b06349`) y comprobada, lo publicado es idéntico.
 - **Límites conocidos**: si dos cambian lo mismo sin conexión, mover unidades que otro ya gastó las cuenta de más (ahora avisa; los dos móviles tienen que estar actualizados). Y un cambio cuya respuesta se pierde podría repetirse si, antes de reintentar, ese producto recibe 30 cambios más o alguien lo borra.
 - La fase 5, pasar los datos reales, no está aprobada.
 
