@@ -1,7 +1,7 @@
 // Los datos en memoria y la única puerta para cambiarlos: aplicar().
 
 import { ALMACENES, alCambiarBase, borrarCasas, cambiar, casaActual, crearBaseCasa, escribir, leerTodo, usarBase } from './bd.js';
-import { apuntar, apuntarTodo, conPendientes, devuelveDeMas, fotoCompartible, haLlegado, huella } from './casa.js';
+import { apuntar, apuntarTodo, conPendientes, devuelveDeMas, fotoCompartible, haLlegado, huella, movimientos, quitadas } from './casa.js';
 import { exceso, producto, claveCategoria, idCategoria } from './modelo.js';
 import { igual, juntar } from './juntar.js';
 
@@ -117,7 +117,17 @@ async function decidir(pedidos, leer, { exacto, deshacer }) {
  *  - deshacer: los cambios son los contrarios que devolvió esta función.
  *  - exacto: se guardan tal cual, sin juntar nada (copias de seguridad).
  */
-export async function aplicar(cambios, { exacto = false, deshacer = false } = {}) {
+export function aplicar(cambios, opciones) {
+  const guardado = aplicarYa(cambios, opciones);
+  ultimo = guardado.catch(() => {});
+  return guardado;
+}
+// Todos usan el almacén de productos, así que se guardan por turno: cuando acaba el último, han acabado todos.
+let ultimo = Promise.resolve();
+/** Espera a lo que se esté guardando: hasta entonces no está en memoria. */
+export const loAnterior = () => ultimo;
+
+async function aplicarYa(cambios, { exacto = false, deshacer = false } = {}) {
   if (!cambios.length) return [];
   // Si un dato sale dos veces, vale la última.
   const pedidos = [...new Map(cambios.map((c) => [`${c.almacen}|${c.id}`,
@@ -127,10 +137,17 @@ export async function aplicar(cambios, { exacto = false, deshacer = false } = {}
   let hechos;
   try {
     // En una casa, el cambio y su pendiente de enviar se guardan a la vez.
-    await cambiar([...new Set([...pedidos.map((c) => c.almacen), 'productos', 'categorias', ...(enCasa ? ['pendientes'] : [])])],
+    await cambiar([...new Set([...pedidos.map((c) => c.almacen), 'productos', 'categorias', ...(enCasa ? ['pendientes', 'ajustes'] : [])])],
       async (leer) => {
         hechos = await decidir(pedidos, leer, { exacto, deshacer });
         const pendiente = enCasa && apuntar(hechos, deshacer);
+        const quita = pendiente && pendiente.cambios.filter((c) => quitadas(c) > 0).map((c) => c.id);
+        if (quita?.length) {
+          pendiente.vistos = [
+            ...((await leer('ajustes', 'movidos'))?.valor ?? []).filter((x) => quita.includes(x.origen)).map((x) => x.marca),
+            ...(await leer('pendientes')).map((x) => x.marca),
+          ];
+        }
         return pendiente ? [...hechos, { almacen: 'pendientes', valor: pendiente }] : hechos;
       });
   } catch (e) {
@@ -259,6 +276,11 @@ export async function ponerAlDia(remoto, cuales, { pendiente, fotos = new Map() 
       }
       if (valor && almacen === 'productos') valor = producto(valor);
       if (!igual(aqui, valor)) resultado.push({ almacen, id, valor });
+    }
+    if (remoto.productos) {
+      // Los movimientos que este móvil ya conoce: lo que se gaste desde ahora los tiene en cuenta. No se comparte.
+      const movidos = { id: 'movidos', valor: movimientos(remoto.productos).map(({ marca, origen }) => ({ marca, origen })) };
+      if (!igual((await leer('ajustes', 'movidos')) ?? { ...movidos, valor: [] }, movidos)) resultado.push({ almacen: 'ajustes', id: 'movidos', valor: movidos });
     }
     return resultado;
   });

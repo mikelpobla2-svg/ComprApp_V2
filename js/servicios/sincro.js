@@ -3,13 +3,16 @@
 
 import { avisar, mensaje } from '../util/dialogo.js';
 import { plural } from '../util/texto.js';
-import { conMarca, ESPERA_ENVIADO, huella } from '../datos/casa.js';
+import { conMarca, discrepancia, ESPERA_ENVIADO, huella, laMarca } from '../datos/casa.js';
+import { SITIOS } from '../datos/modelo.js';
 import { igual } from '../datos/juntar.js';
 import { abrirCasa, alCambiar, alQuitarFoto, borrarCasas, casaActual, compartidos, dejarCasa, ponerAlDia, porEnviar } from '../datos/estado.js';
 import * as nube from './nube.js';
 
 const ZONAS = ['productos', 'compras', 'bajas', 'ajustes'];
 const MAX_ESPERA = 30 * 60000;
+const CADA_CUANTO = 30000; // cada cuánto se comprueba que hay internet
+const CORTE = 1500; // al empezar a escuchar puede llegar un momento lo de la caché: eso no es quedarse sin conexión
 // Con cualquier otro fallo (sin red, límite gratuito...) el cambio sigue pendiente y se reintenta.
 const MALOS = ['permission-denied', 'invalid-argument', 'out-of-range'];
 
@@ -17,6 +20,7 @@ let mando = false; // ¿es esta la ventana que habla con la casa?
 let sesion = null; // { casa } mientras se escucha: al dejar de escuchar cambia, y lo que estuviera a medias se abandona
 let remoto = {}; // lo último que ha dicho el servidor
 let enLinea = null; // null: todavía no se sabe
+let hayRed = true; // lo que dijo la última comprobación de internet
 let elegir = false; // quien administra tiene que decidir con qué empieza la casa
 let saliendo = false; // me voy a propósito: no hay que avisar
 let enviando = false;
@@ -27,6 +31,7 @@ let hasta = 0; // no se reintenta antes
 let agotado = false;
 let reloj;
 let relojEnviados;
+let relojCorte;
 const fotosPorBajar = new Map();
 let bajando = false;
 
@@ -44,7 +49,7 @@ export function comoVa() {
   const cambios = `${plural(cuantos, 'cambio')} por enviar`;
   if (nube.estadoNube().fase === 'sin-cuenta') return cuantos ? `${cambios}. Entra en tu cuenta para enviarlos.` : 'Entra en tu cuenta para ver los cambios de los demás.';
   if (agotado && Date.now() < hasta) return `${cambios}. Se ha llegado al límite gratuito de hoy: se enviarán solos más tarde.`;
-  if (!navigator.onLine || enLinea === false || Date.now() < hasta) return cuantos ? `Sin conexión: ${cambios}` : 'Sin conexión. No queda nada por enviar.';
+  if (!navigator.onLine || !hayRed || enLinea === false || Date.now() < hasta) return cuantos ? `Sin conexión: ${cambios}` : 'Sin conexión. No queda nada por enviar.';
   if (cuantos) return `Enviando… ${cuantos === 1 ? 'Queda 1 cambio' : `Quedan ${cuantos} cambios`}.`;
   return mando && !listo() ? 'Comprobando…' : 'Al día';
 }
@@ -122,9 +127,8 @@ function empezar(casa) {
   const nueva = { casa };
   const escuchando = nube.escucharDatos(casa, (zona, docs) => {
     if (sesion !== nueva) return;
-    enLinea = !!docs;
-    if (docs) recibir(zona, docs);
-    else pintar();
+    clearTimeout(relojCorte);
+    if (docs) { enLinea = hayRed = true; recibir(zona, docs); } else relojCorte = setTimeout(() => { if (sesion === nueva) { enLinea = false; pintar(); } }, CORTE);
   }, () => { if (sesion === nueva) { parar(); esperar(); } });
   if (escuchando) { sesion = nueva; remoto = {}; }
 }
@@ -147,7 +151,7 @@ function recibir(zona, docs) {
     if (!antes) cuales.push(...compartidos(almacen));
     for (const id of new Set([...(antes?.keys() ?? []), ...ahora.keys()])) if (!igual(antes?.get(id), ahora.get(id))) cuales.push([almacen, id]);
   }
-  return actualizar(cuales).then(empujar);
+  return actualizar(cuales).then(() => { revisar(); return empujar(); });
 }
 
 async function actualizar(cuales, mas) {
@@ -215,6 +219,39 @@ function avisarRechazado(p) {
   avisar(`La casa no ha aceptado un cambio${nombres ? ` en ${nombres}` : ''}. Ese cambio se ha quitado de este móvil; lo demás sigue igual.`, 'Cambio no guardado');
 }
 
+// ---------- Unidades de más ----------
+
+const AVISOS = 'comprapp-casa-avisos'; // los que nadie ha dado por leídos: vuelven a salir al abrir
+const avisos = () => JSON.parse(localStorage.getItem(AVISOS) ?? '[]');
+let porRevisar = [];
+
+/** Cuando llega del servidor lo que se acaba de enviar, llega también quién había movido qué. */
+function revisar() {
+  porRevisar = porRevisar.filter(({ p, sobran, perdidos }) => {
+    const doc = remoto.productos?.get(sobran.destino ?? sobran.origen);
+    if (!remoto.productos || (doc ? !laMarca(doc, p.marca) : sobran.destino)) return true;
+    const x = discrepancia(p, sobran, remoto.productos);
+    if (x) {
+      const porque = x.muevoYo ? `Alguien ${x.movio ? 'movió' : 'gastó'} ${x.n} mientras las movías.` : `Gastaste ${x.n} mientras alguien las movía.`;
+      localStorage.setItem(AVISOS, JSON.stringify([...avisos(), `${x.name}: en ${SITIOS[x.sitio].nombre} pone ${x.hay}, pero puede que queden ${x.quedan}. ${porque} Míralo y corrígelo si hace falta.`]));
+      ensenarAvisos();
+    } else if (perdidos.length) avisarBorrados(perdidos);
+    return false;
+  });
+}
+
+let ensenando = false;
+async function ensenarAvisos() {
+  if (ensenando) return;
+  ensenando = true;
+  while (casaActual() && avisos().length) {
+    const estos = avisos();
+    if (await avisar(estos.join('\n\n'), 'Puede que sobren unidades')) localStorage.setItem(AVISOS, JSON.stringify(avisos().slice(estos.length)));
+  }
+  if (!casaActual()) localStorage.removeItem(AVISOS);
+  ensenando = false;
+}
+
 /** Envía uno. Devuelve false si hay que dejarlo para más tarde. */
 async function enviarUno(p) {
   const esta = sesion;
@@ -243,7 +280,9 @@ async function enviarUno(p) {
   const perdido = (c) => r.noSeDeshace || r.perdidos.some((x) => x.almacen === c.almacen && x.id === c.id);
   const cambios = p.cambios.filter((c) => !perdido(c));
   await actualizar(p.cambios.map((c) => [c.almacen, c.id]), { pendiente: { id: p.id, valor: cambios.length ? { ...p, cambios, fotos: p.fotos, enviado: Date.now() } : null } });
-  if (r.perdidos.length) avisarBorrados(r.perdidos);
+  const borrados = r.perdidos.filter((x) => x.id !== r.sobran?.origen);
+  if (borrados.length) avisarBorrados(borrados);
+  if (r.sobran) { porRevisar.push({ p, sobran: r.sobran, perdidos: r.perdidos.filter((x) => !borrados.includes(x)) }); revisar(); }
   if (r.noSeDeshace) avisar('No se ha podido deshacer en la casa: otra persona lo ha cambiado después.', 'No se puede deshacer');
   return true;
 }
@@ -278,6 +317,8 @@ function tomarElMando(robar) {
     if (!robar) pidiendo = false;
     mando = true;
     mirar();
+    ensenarAvisos();
+    comprobarInternet();
   })).catch(() => { // otra ventana ha tomado el relevo: esta espera a que se cierre
     mando = false;
     parar();
@@ -290,7 +331,20 @@ function volver() {
   if (!agotado) { fallos = 0; reintentar(); }
 }
 
+/** Con wifi pero sin internet, la conexión abierta se queda muda y Firebase puede no notarlo en minutos. */
+async function comprobarInternet() {
+  if (!mando || !casaActual() || document.visibilityState !== 'visible') return;
+  const esta = sesion;
+  const antes = hayRed;
+  const hay = await nube.hayInternet();
+  if (sesion !== esta) return;
+  hayRed = hay;
+  pintar();
+  if (sesion) { if (!hay || enLinea === false) nube.reconectar(); } else if (hay && !antes) volver();
+}
+
 export function arrancarSincro() {
+  setInterval(comprobarInternet, CADA_CUANTO);
   nube.alCambiarNube(mirar);
   alCambiar(empujar);
   alQuitarFoto((nombre) => avisar(`La foto de «${nombre}» pesa demasiado para compartirla. El producto se guarda sin ella.`, 'Foto sin compartir'));

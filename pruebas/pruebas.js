@@ -11,7 +11,7 @@ import { PEDIR_TICKET } from '../js/servicios/instrucciones-ia.js';
 import { elMejor, leerCodigo, unidadesDe, unidadesDeTicket } from '../js/servicios/codigos.js';
 import { leerRespuesta, textoRecetas } from '../js/servicios/ia.js';
 import { leerCopia } from '../js/datos/copia.js';
-import { apuntar, conPendientes, resolver } from '../js/datos/casa.js';
+import { apuntar, conPendientes, discrepancia, resolver } from '../js/datos/casa.js';
 import { esPosterior } from '../js/dialogos/novedades.js';
 import { NOVEDADES, VERSION } from '../js/ayuda.js';
 
@@ -453,6 +453,29 @@ prueba('casa: si el producto se ha borrado, se guarda el resto y se dice', () =>
   const dos = { ...gasto(5, 4), cambios: [...gasto(5, 4).cambios, ...gasto(2, 1, 'y').cambios] };
   const r = resolver(dos, (_, id) => (id === 'y' ? p({ id, quantity: 2 }) : null));
   igual([r.escribir.map((c) => [c.id, c.valor.quantity]), r.perdidos.map((c) => c.name)], [[['y', 1]], ['Leche']]);
+});
+prueba('casa: gastar y mover las mismas unidades se avisa en los dos órdenes, y dos gastos no', () => {
+  const en = (id, quantity, mas = {}) => p({ id, quantity, location: id === 'x' ? 'nevera' : 'congelador', ...mas });
+  const mueve = apuntar([
+    { almacen: 'productos', id: 'x', actual: en('x', 5), valor: null, siVacio: true },
+    { almacen: 'productos', id: 'y', actual: null, valor: en('y', 5) },
+  ]);
+  const enviar = (g, docs) => {
+    const r = resolver(g, (_, id) => docs.get(id) ?? null);
+    const queda = new Map(docs);
+    for (const { id, valor } of r.escribir) { if (valor) queda.set(id, valor); else queda.delete(id); }
+    return { r, queda, dice: r.sobran && discrepancia(g, r.sobran, queda) };
+  };
+  const antes = new Map([['x', en('x', 5)]]);
+  const g = gasto(5, 3);
+  const despues = enviar(mueve, enviar(g, antes).queda);
+  igual([despues.dice.hay, despues.dice.quedan, despues.dice.n, despues.dice.muevoYo], [5, 3, 2, true]);
+  igual(enviar(mueve, despues.queda).r.sobran, despues.r.sobran); // si se perdió la respuesta, al repetirlo se sabe igual
+  const movido = enviar(mueve, antes).queda;
+  const alReves = enviar(g, movido).dice;
+  igual([alReves.hay, alReves.quedan, alReves.n, alReves.muevoYo], [5, 3, 2, false]);
+  igual(enviar({ ...g, vistos: [mueve.marca] }, movido).dice, null); // ya sabía que se habían movido
+  igual(enviar(gasto(1, 0), enviar(gasto(1, 0), new Map([['x', en('x', 1)]])).queda).dice, null);
 });
 prueba('casa: la foto va aparte, con su huella en el producto', () => {
   const foto = 'data:image/png;base64,AAAA';

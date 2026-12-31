@@ -7,7 +7,7 @@ import { comparable, enCampo, enteroDe, errorPrecio, errorUnidades, euros, parec
 import * as m from '../datos/modelo.js';
 import { diasQueDura, fiabilidad } from '../datos/caducidades.js';
 import { emojiDe, pasilloDe, PASILLOS, ORDEN_PASILLOS } from '../datos/clasificar.js';
-import { articulos, categorias, compras, guardar as guardarEn } from '../datos/estado.js';
+import { articulos, categorias, compras, guardar as guardarEn, loAnterior } from '../datos/estado.js';
 import { sumarUnidades, eliminar } from '../acciones.js';
 import { pantallaActual } from '../navegacion.js';
 import { elegirFoto, fotoDeProducto, traerFoto } from '../servicios/fotos.js';
@@ -262,8 +262,12 @@ export function abrirFormulario(original, borrador = {}) {
   const formulario = h('form', { class: 'pila', id: 'form-producto', noValidate: true, onsubmit: async (e) => {
     e.preventDefault();
     if (guardando) return; // dos toques seguidos sumarían dos veces
-    guardando = true;
-    try { await guardar(); } finally { guardando = false; }
+    guardando = botonGuardar.disabled = true;
+    botonGuardar.textContent = 'Guardando…';
+    try { await guardar(); } finally {
+      guardando = botonGuardar.disabled = false;
+      botonGuardar.textContent = 'Guardar';
+    }
   } },
     h('div', { class: 'identidad' }, avatar, nombre),
     h('datalist', { id: 'nombres' }, [...new Set(articulos().map((x) => x.name))].map((x) => h('option', { value: x }))),
@@ -297,13 +301,19 @@ export function abrirFormulario(original, borrador = {}) {
         h('label', {}, 'Pasillo del súper', pasillo),
         original && boton('peligro', async () => { if (await eliminar(original)) v.cerrar(); }, 'Eliminar producto'))));
 
+  const botonGuardar = h('button', { type: 'submit', class: 'primario', form: 'form-producto' }, 'Guardar');
+  /** Mientras tanto se puede cerrar la ventana sin que diga que se pierde. */
+  const guardandose = async (promesa) => {
+    v.el.guardando = true;
+    try { return await promesa; } finally { v.el.guardando = false; }
+  };
   const v = ventana({
     titulo: original ? 'Editar producto' : 'Añadir producto',
     clase: 'alta', cerrarFuera: false, protegida: true,
     cuerpo: formulario,
     pie: [
       boton('', () => v.salir(), 'Cancelar'),
-      h('button', { type: 'submit', class: 'primario', form: 'form-producto' }, 'Guardar'),
+      botonGuardar,
     ],
   });
   pintarSitio();
@@ -324,6 +334,7 @@ export function abrirFormulario(original, borrador = {}) {
     const entran = total - (original?.quantity ?? 0);
 
     if (!original) {
+      await guardandose(loAnterior()); // si no, el que aún se está guardando no saldría como repetido
       const repetido = articulos().find((x) => x.location === sitio && !x.unplaced &&
         (comparable(x.name) === comparable(texto) || codigos.some((c) => m.tieneCodigo(x, c.code))));
       if (repetido) {
@@ -333,7 +344,7 @@ export function abrirFormulario(original, borrador = {}) {
         ]);
         if (!que) return undefined;
         if (que === 'sumar') {
-          if (!total || (await sumarUnidades(repetido, total, { caducidad: fechaNueva.value || undefined, precio: precioDeCampo(precio.value, p.price) }))) v.cerrar();
+          if (!total || (await guardandose(sumarUnidades(repetido, total, { caducidad: fechaNueva.value || undefined, precio: precioDeCampo(precio.value, p.price) })))) v.cerrar();
           return undefined;
         }
       }
@@ -366,7 +377,7 @@ export function abrirFormulario(original, borrador = {}) {
       skipList: entran > 0 ? false : p.skipList,
       pending: false, unplaced: false, ephemeral: false, expiry: undefined,
     });
-    if (await hacer([guardarEn('productos', nuevo, original)], original ? `«${texto}» guardado` : `«${texto}» añadido a ${m.SITIOS[sitio].nombre}`)) v.cerrar();
+    if (await guardandose(hacer([guardarEn('productos', nuevo, original)], original ? `«${texto}» guardado` : `«${texto}» añadido a ${m.SITIOS[sitio].nombre}`))) v.cerrar();
     return undefined;
   }
 }

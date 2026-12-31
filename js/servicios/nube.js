@@ -286,16 +286,20 @@ export const sigoDentro = (casa) => conLimite(fb.getDocFromServer(refCasa(casa))
   throw e;
 });
 
-/** alLlegar(zona, Map) con todo lo que hay en esa zona, cada vez que cambia. Devuelve false si ya se estaba escuchando. */
+/** alLlegar(zona, Map) con todo lo que hay en esa zona, cada vez que cambia, o alLlegar(zona, null) si se ha perdido la conexión. Devuelve false si ya se estaba escuchando. */
 export function escucharDatos(casa, alLlegar, alCortarse) {
   if (dejarDatos) return false;
   const bajas = DATOS.map((zona) => fb.onSnapshot(zonaDe(casa, zona), { includeMetadataChanges: true }, (r) => {
     // Sin conexión llega vacío, y borraría todo: solo cuenta lo que dice el servidor.
-    if (!r.metadata.fromCache) alLlegar(zona, new Map(r.docs.map((d) => [d.id, d.data()])));
+    alLlegar(zona, r.metadata.fromCache ? null : new Map(r.docs.map((d) => [d.id, d.data()])));
   }, (e) => { console.warn('Datos:', e.code); dejarEscucha(); alCortarse(); }));
   dejarDatos = () => bajas.forEach((fn) => fn());
   return true;
 }
+/** ¿Contesta el servidor? No pide ningún dato: no gasta lecturas. */
+export const hayInternet = () => fetch('https://firestore.googleapis.com/', { method: 'HEAD', mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(() => true, () => false);
+/** Cambia la conexión por otra nueva. Sigue escuchando lo mismo, sin volver a leerlo entero. */
+export const reconectar = () => fb.disableNetwork(bd).then(() => fb.enableNetwork(bd)).catch((e) => console.warn('Reconectar:', e.code ?? e));
 export function dejarEscucha() {
   dejarDatos?.();
   dejarDatos = null;

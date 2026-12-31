@@ -16,7 +16,7 @@ export function ventana({ titulo, cuerpo, pie, clase = '', cerrarFuera = true, p
   let preguntando = false;
   const salir = async () => {
     if (preguntando) return false;
-    if (protegida && tocada) {
+    if (el.sinGuardar()) {
       preguntando = true;
       const si = await confirmar('Se perderá lo que has puesto aquí.', { titulo: '¿Salir sin guardar?', aceptar: 'Salir', cancelar: 'Seguir aquí', peligro: true });
       preguntando = false;
@@ -41,7 +41,8 @@ export function ventana({ titulo, cuerpo, pie, clase = '', cerrarFuera = true, p
         h('button', { type: 'button', class: 'v-cerrar', 'aria-label': 'Cerrar', onclick: () => salir() }, '✕')),
       h('div', { class: 'v-cuerpo' }, cuerpo),
       pie && h('div', { class: 'v-pie' }, pie)));
-  el.sinGuardar = () => protegida && tocada;
+  // Con guardando, lo escrito ya se está guardando: cerrar no lo pierde.
+  el.sinGuardar = () => protegida && tocada && !el.guardando;
   el.salir = salir;
   document.body.append(el);
   el.showModal();
@@ -74,13 +75,14 @@ export async function confirmar(texto, { titulo = '¿Seguro?', aceptar = 'Acepta
   return (await v.cerrado) === true;
 }
 
+/** Devuelve true si se ha tocado «Entendido» y no se ha cerrado de otra forma. */
 export async function avisar(texto, titulo = 'Aviso') {
   const v = ventana({
     titulo, clase: 'pequena',
     cuerpo: h('p', { class: 'texto' }, texto),
-    pie: boton('primario', () => v.cerrar(), 'Entendido'),
+    pie: boton('primario', () => v.cerrar(true), 'Entendido'),
   });
-  await v.cerrado;
+  return (await v.cerrado) === true;
 }
 
 /** Pide un texto. error(texto): aviso si no vale; entonces la ventana sigue abierta. Devuelve null si se cancela. */

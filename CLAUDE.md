@@ -44,6 +44,8 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 - **Los datos de la casa** van en otra base del móvil, `comprapp-casa-<id>`; `comprapp` no se toca mientras se comparte. `localStorage['comprapp-casa']` dice cuál abrir.
 - **Pendientes**: `aplicar()` guarda el cambio y lo apunta en `pendientes` a la vez. Se envían de uno en uno, y se quitan cuando lo que llega del servidor ya los incluye.
 - **`hechos`**: marcas de los últimos 30 cambios en cada producto, compra y baja del servidor. Sin ellas, una respuesta perdida suma dos veces: no quitarlas. No salen en la app ni en las copias.
+- **Unidades de más** (uno mueve y otro gasta las mismas): la marca en `hechos` puede ser `marca|sobran|origen`; en un producto que no es el origen, dice que le llegaron unidades de allí. `vistos` del pendiente son los movimientos que ese móvil ya conocía (ajuste local `movidos`): sin eso avisaría de movimientos antiguos. Solo se avisa.
+- **Sin internet con wifi**: Firebase no lo nota si la conexión se queda muda. `sincro.js` lo comprueba cada 30 segundos con una petición que no lee datos.
 - **Nunca hacer caso a una respuesta con `fromCache`**: sin conexión llega vacía y borraría todo.
 - **Fotos compartidas**: en `fotos/<id>`; el producto del servidor lleva solo su huella, `foto`.
 - **Dentro de una casa no se importa** ni se trae de Nevera: cambiaría los datos de todos.

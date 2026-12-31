@@ -1,6 +1,6 @@
 // Pruebas de compartir los datos de la casa. Las lanza probar-casa.mjs, con sus simuladores y sus navegadores.
 // Cada prueba tiene su propia casa y sus propios móviles, todo inventado: por eso pueden ir varias a la vez.
-// SEMILLAS=7,8,9 cambia las de la prueba al azar. SOLO=texto pasa solo las que lo lleven en el nombre.
+// SEMILLAS=7,8,9 cambia las de la prueba al azar. SOLO=^1[123] pasa solo las que encajen (expresión regular).
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { join } from 'node:path';
 
@@ -247,7 +247,7 @@ export async function probarDatos({ WEB, servir, carpeta, navegador, que, espera
     await iguales(casa, [ana]);
   });
   prueba('5b. la misma, quitando la marca: tiene que salir de más', async () => {
-    const COMPRUEBA = 'if (hechos.some((c) => c.antes?.hechos?.includes(p.marca)))';
+    const COMPRUEBA = 'if (ya)';
     servir(join(carpeta, 'web'), P.sinMarca, (ruta, x) => {
       if (ruta !== '/js/datos/casa.js') return x;
       if (!x.toString().includes(COMPRUEBA)) throw new Error('la marca ya no se comprueba ahí');
@@ -565,8 +565,128 @@ export async function probarDatos({ WEB, servir, carpeta, navegador, que, espera
     await ana.cuando('!e.casaActual()');
   });
 
+  // ---------- Guardar despacio, unidades de más y wifi sin internet ----------
+  prueba('11. guardar tarda: el botón lo dice, y añadirlo otra vez pregunta', async () => {
+    const ana = await movil('Ana');
+    // Otra conexión ocupa la base de datos hasta que se la suelta.
+    await ana.js(`const bd = await new Promise((ok) => { const q = indexedDB.open('comprapp'); q.onsuccess = () => ok(q.result); });
+      const s = bd.transaction([...bd.objectStoreNames], 'readwrite').objectStore('ajustes');
+      const sigue = () => { if (!window.soltar) s.get('nada').onsuccess = sigue; else bd.close(); }; sigue();`);
+    const abre = () => ana.hace(`(await import('./js/dialogos/producto.js')).abrirFormulario(null, { name: 'Prueba 2', location: 'nevera' });
+      document.querySelector('dialog[open]').dispatchEvent(new Event('input'));`);
+    const boton = "document.querySelector('dialog[open] [form=form-producto]')";
+    await abre();
+    await ana.toca('Guardar');
+    que(await ana.js(`return ${boton}.disabled && ${boton}.textContent === 'Guardando…'`), 'el botón no dice que está guardando');
+    await ana.js(`${boton}.click(); document.querySelector('#form-producto').requestSubmit()`);
+    await ana.foto('30-guardando');
+    await ana.toca('Cancelar');
+    que(!(await ana.js("return !!document.querySelector('dialog[open]')")), 'al cerrar dice que se pierde');
+    await abre();
+    await ana.toca('Guardar');
+    await espera(300);
+    await ana.js('window.soltar = true');
+    await ana.ve('Ya tienes «Prueba 2» aquí');
+    que((await ana.hace('return e.productos().length')) === 1, 'hay dos');
+    await ana.js("[...document.querySelectorAll('.fila-elegir')].find((b) => b.innerText.includes('Sumar')).click()");
+    await ana.cuando("!document.querySelector('dialog[open]')");
+    que((await ana.hace('return e.productos().map((x) => x.quantity).join()')) === '2', 'no ha sumado');
+  });
+
+  const mueve = (id, n) => `await a.moverUnidades(${p(id)}, 'congelador', ${n});`;
+  /** Ana y Luis, sin conexión, hacen cada uno lo suyo con 5 de Leche. Primero llega lo de primero y luego lo del otro. */
+  const choque = async (deAna, deLuis, primero, { cantidad = 5, antes = '', linea = 'bien' } = {}) => {
+    const { ana, luis, casa } = await pareja();
+    await poneProductos(ana, P1('p1', 'Leche', cantidad));
+    if (antes) { await ana.hace(antes); await ana.alDia(); }
+    await iguales(casa, [ana, luis]);
+    await Promise.all([ana.sinRed(true), luis.sinRed(true)]);
+    await ana.hace(deAna);
+    await luis.hace(deLuis);
+    const [uno, otro] = primero === 'ana' ? [ana, luis] : [luis, ana];
+    await uno.sinRed(false);
+    await uno.alDia(40000);
+    otro.linea.poner(linea);
+    await otro.sinRed(false);
+    if (linea === 'sorda') {
+      for (let i = 0; !otro.linea.perdidas && i < 200; i++) await espera(50);
+      que(otro.linea.perdidas, 'no se ha perdido ninguna respuesta');
+      otro.linea.poner('bien');
+      await otro.js('dispatchEvent(new Event("online"))');
+    }
+    await iguales(casa, [ana, luis], 40000);
+    await espera(500);
+    return { uno, otro, casa };
+  };
+  const avisosDe = (x) => x.js("return [...document.querySelectorAll('dialog[open]')].map((d) => d.querySelector('.texto')?.innerText ?? '')");
+  const avisaSolo = async ({ uno, otro }, texto) => {
+    que(JSON.stringify(await avisosDe(otro)) === JSON.stringify([texto]), `dice ${JSON.stringify(await avisosDe(otro))}`);
+    que(!(await avisosDe(uno)).length, `avisa también el primero: ${JSON.stringify(await avisosDe(uno))}`);
+  };
+  const GASTADAS = 'Leche: en Congelador pone 5, pero puede que queden 3. Alguien gastó 2 mientras las movías. Míralo y corrígelo si hace falta.';
+  prueba('12. llega el gasto y luego el movimiento: avisa hasta tocar «Entendido»', async () => {
+    const r = await choque(mueve('p1', 5), `await a.gastarUnidades(${p('p1')}, 2)`, 'luis');
+    await avisaSolo(r, GASTADAS);
+    await r.otro.foto('31-unidades-de-mas');
+    await r.otro.quitarAvisos();
+    await espera(300);
+    await avisaSolo(r, GASTADAS); // cerrarlo de otra forma no vale
+    await r.otro.recarga();
+    await r.otro.ve(GASTADAS);
+    await r.otro.toca('Entendido');
+    await espera(300);
+    que(!(await avisosDe(r.otro)).length, 'sigue ahí');
+    await r.otro.recarga();
+    await r.otro.alDia();
+    que(!(await r.otro.texto()).includes('Leche: en'), 'vuelve a salir después de «Entendido»');
+  });
+  prueba('12b. llega el movimiento, el origen se borra, y luego el gasto', async () => {
+    const r = await choque(mueve('p1', 5), `await a.gastarUnidades(${p('p1')}, 2)`, 'ana');
+    await avisaSolo(r, 'Leche: en Congelador pone 5, pero puede que queden 3. Gastaste 2 mientras alguien las movía. Míralo y corrígelo si hace falta.');
+  });
+  prueba('12c. lo mismo si solo se mueve una parte', async () => {
+    const r = await choque(mueve('p1', 4), `await a.gastarUnidades(${p('p1')}, 2)`, 'ana');
+    await avisaSolo(r, 'Leche: en Congelador pone 4, pero puede que queden 3. Gastaste 1 mientras alguien las movía. Míralo y corrígelo si hace falta.');
+  });
+  prueba('12d. respuesta perdida: el aviso sale una vez', async () => {
+    const r = await choque(mueve('p1', 5), `await a.gastarUnidades(${p('p1')}, 2)`, 'luis', { linea: 'sorda' });
+    await avisaSolo(r, GASTADAS);
+  });
+  prueba('12e. dos gastan la última, aunque antes se moviera alguna: no avisa', async () => {
+    const r = await choque(`await a.gastarUnidades(${p('p1')}, 1)`, `await a.gastarUnidades(${p('p1')}, 1)`, 'luis', { cantidad: 3, antes: mueve('p1', 2) });
+    que(!(await avisosDe(r.uno)).length && !(await avisosDe(r.otro)).length, `avisa: ${JSON.stringify(await avisosDe(r.otro))}`);
+    que((await r.otro.cantidad('p1')) === 0, 'no queda 0');
+  });
+
+  prueba('13. wifi sin internet: no dice «Al día», y al abrir no sale «Sin conexión»', async () => {
+    const ana = await movil('Ana');
+    const casa = await crear(ana);
+    await poneProductos(ana, P1('p1', 'Leche', 5));
+    await ana.alDia();
+    await ana.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `addEventListener('DOMContentLoaded', async () => {
+      const s = await import('./js/servicios/sincro.js'); window.dichos = [];
+      setInterval(() => { const x = s.comoVa(); if (x !== dichos.at(-1)) dichos.push(x); }, 5); });` });
+    await ana.recarga();
+    await ana.alDia();
+    await espera(2000);
+    const dichos = await ana.js('return window.dichos');
+    que(!dichos.some((x) => x.includes('Sin conexión')), `al abrir dice ${JSON.stringify(dichos)}`);
+    ana.linea.poner('muda');
+    const t0 = Date.now();
+    await ana.cuando("s.comoVa() === 'Sin conexión. No queda nada por enviar.'", 'no se entera de que no hay internet', 60000);
+    que(await ana.js('return navigator.onLine'), 'el navegador ya sabía que no había red: no demuestra nada');
+    console.log(`        (al abrir: ${dichos.join(' → ')}; sin internet se nota en ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+    await ana.recarga();
+    await ana.cuando("s.comoVa().startsWith('Sin conexión')", 'abierta sin internet no lo dice', 40000);
+    que((await ana.cantidad('p1')) === 5, 'sin internet se han ido los datos');
+    // Vuelve internet: el navegador no avisa, porque el wifi no se ha ido.
+    ana.linea.poner('bien');
+    await ana.cuando("s.comoVa() === 'Al día'", 'no se entera de que vuelve internet', 60000);
+    await iguales(casa, [ana]);
+  });
+
   // ---------- Pasarlas, varias a la vez ----------
-  const cola = pruebas.filter(([nombre]) => nombre.includes(process.env.SOLO ?? ''));
+  const cola = pruebas.filter(([nombre]) => new RegExp(process.env.SOLO ?? '').test(nombre));
   const total = cola.length;
   const mal = [];
   await Promise.all(Array.from({ length: A_LA_VEZ }, async () => {
