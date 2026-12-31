@@ -1,10 +1,10 @@
-// Pasar de la versión publicada a esta, y volver atrás, sin perder nada. La lanza probar-casa.mjs --actualizar.
+// Pasar de la 1.6, la última sin compartir, a esta, y volver atrás, sin perder nada. La lanza probar-casa.mjs --actualizar.
 // La dirección es siempre la misma y lo que cambia es lo que sirve, como en GitHub Pages. Todo inventado.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const PUBLICADA = 'v1.6';
+const PUBLICADA = 'v1.6'; // la última sin compartir. Desde la 1.7 llevan el proyecto definitivo: no poner aquí ninguna de ellas
 
 export async function probarActualizar({ RAIZ, DEMO, servir, carpeta, navegador, prueba, que, espera, poner, confirmarCorreo, enviado, P }) {
   const vieja = join(carpeta, 'publicada');

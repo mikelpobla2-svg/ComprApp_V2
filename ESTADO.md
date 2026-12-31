@@ -6,28 +6,24 @@ Actualizado el 31-12-2026. Máximo una página.
 
 | | Versión | Dónde |
 |---|---|---|
-| Publicada | 1.6 | Rama `main` y etiqueta `v1.6`, desde el 30-12-2026. Comprobado: la web sirve justo ese código. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
-| Anteriores | 1.5, 1.4, 1.3, 1.2 y 1.1 | Etiquetas `v1.5` (punto de vuelta antes de compartir la casa), `v1.4`, `v1.3`, `v1.2` y `v1.1` |
+| Publicada | 1.7 | Rama `main` y etiqueta `v1.7`, desde el 31-12-2026. <https://mikelpobla2-svg.github.io/ComprApp_V2/> |
+| Anteriores | 1.6 a 1.1 | Etiquetas `v1.6` (punto de vuelta: la última sin compartir la casa), `v1.5`, `v1.4`, `v1.3`, `v1.2` y `v1.1` |
 | En curso | Sin número | Rama `desarrollo`, también en GitHub. Ahora no tiene cambios de la app sin publicar. Subirla no cambia la app publicada, que sale de `main` |
-| Casi lista (falta la clave) | Sin número | Rama `fase-4-casa`, solo en este ordenador. Lleva «Compartir mi casa» activado. Ver «Fase 5» |
 
 ## Pendiente de publicar
 
-Cada cambio se apunta aquí; el número de versión se pone solo al publicar. Para la próxima, la 1.7:
+Nada. Cada cambio se apunta aquí; el número de versión se pone solo al publicar. La próxima será la 1.8.
 
-- **Compartir mi casa** (opcional): cuenta, casa, invitaciones, y productos, lista, compras, gastos y fotos iguales para todos, también sin conexión.
-- Contraseña de al menos 10 letras o números.
-- Ayuda y README: qué se guarda en internet, dónde y quién lo ve.
-- Guardar un producto pone «Guardando…», y añadirlo otra vez mientras tanto pregunta.
-
-## Fase 5: activar «Compartir mi casa» (rama `fase-4-casa`)
+## Hecho en la 1.7: «Compartir mi casa» activado
 
 - **Hecho**: `js/config.js` apunta al proyecto definitivo, `comprapp-compartida`. La web de prueba sigue en `comprapp-prueba` y las pruebas no llegan al definitivo.
-- **FALTA LA CLAVE**: `apiKey` llegó tapada con puntos. No publicar sin ponerla y volver a pasar `preparar.ps1`.
+- Contraseña de al menos 10 letras o números. Ayuda y README dicen qué se guarda en internet, dónde y quién lo ve.
 - **Probado** con datos inventados y simuladores (`probar-casa.mjs --actualizar`): de la 1.6 a esta, datos idénticos; sin cuenta, guarda lo mismo que la 1.6, también sin conexión; si Firebase no carga, abre y guarda; tras compartir, la 1.6 enseña lo propio intacto.
+- **Falta**: probar la 1.7 en un móvil con el proyecto definitivo.
+- **Volver a la 1.6**: publicar el código de `v1.6` con un número nuevo, sin borrar historial.
 - **Antes de que alguien lo use, en `comprapp-compartida`** (lo hace el usuario): reglas publicadas, «Correo y contraseña» activado, contraseña mínima de 10 y su correo en `puedenCrear`.
 
-## Fase 4, parte 1: cuenta, casa e invitaciones (rama `fase-4-casa`)
+## Fase 4, parte 1: cuenta, casa e invitaciones (en la 1.7)
 
 - **Hecho**: «Compartir mi casa» en Opciones: cuenta, crear casa, invitar con código, entrar, quitar, pasar el cargo, salir y borrar. Activado desde la fase 5.
 - **Web de prueba**: carpeta `comprapp-casa-prueba`, para `https://comprapp-casa.github.io/prueba/`. La genera `herramientas/web-de-prueba.ps1`. Subida el 30-12-2026 (`4c4160f`). Cada subida, solo cuando diga «sube la prueba». Lleva `comprobar.html`, para ver que una casa no entra en otra.
@@ -35,7 +31,7 @@ Cada cambio se apunta aquí; el número de versión se pone solo al publicar. Pa
 - **Probado por el usuario** en la web de prueba, con un PC y un móvil: va bien.
 - **Por decidir**: si falla la red, Firebase pide una imagen vacía a `www.google.com` para saber si hay internet. No lleva datos.
 
-## Fase 4, parte 2: compartir los datos (rama `fase-4-casa`)
+## Fase 4, parte 2: compartir los datos (en la 1.7)
 
 - **Hecho**: productos, lista, compras, gastos, lo tirado, categorías, pasillos y fotos, iguales para toda la casa y también sin conexión. Lo de cada uno queda aparte y vuelve al salir.
 - **Arreglado tras probarlo en un PC y un móvil**:

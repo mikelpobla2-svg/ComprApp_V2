@@ -72,7 +72,7 @@ const conNombre = (texto, cual = 'Escribe tu nombre.') => { if (!texto) throw ne
 const sinCuenta = {
   '': () => [
     h('p', { class: 'texto' }, 'Sirve para que varias personas veáis y cambiéis los mismos productos, lista, compras y gastos. Es opcional: sin cuenta, ComprApp sigue funcionando igual y todo se queda en este móvil.'),
-    pista('Al compartir, los datos de la casa se guardan en Firebase, un servicio de Google, en Madrid. Los ve toda la casa, también los gastos. Tu correo y tu contraseña los guarda Google aparte, en Estados Unidos. Quien administra el proyecto de Firebase de esta app también puede verlos.'),
+    pista('Al compartir, los datos de la casa se guardan en Firebase, un servicio de Google, en Madrid. Los ve toda la casa, también los gastos. Tu correo y tu contraseña los guarda Google aparte, en Estados Unidos. Quien administra el proyecto de Firebase de esta app puede ver los datos de la casa y tu correo, pero no tu contraseña.'),
     boton('primario', irA('crear'), 'Crear una cuenta'),
     boton('', irA('entrar'), 'Ya tengo cuenta'),
     casaActual() && boton('enlace', dejarDeVerla, 'Dejar de usar la casa en este móvil'),

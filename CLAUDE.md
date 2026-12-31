@@ -67,7 +67,7 @@ Lee también `README.md`. Habla con el usuario **en español y sin tecnicismos**
 | `js/dialogos/` | Ventanas: producto, mover, escanear, ticket, varios, reparto, corregir compra, novedades. `linea.js` son los campos comunes de una línea de compra. |
 | `js/servicios/` | `nube.js` (Firebase), `sincro.js` (cuándo se entra, se envía y se recibe), cámara, códigos GS1, catálogos, fotos, compartir, textos para la IA. |
 | `js/util/` | `h()` crea elementos (el texto nunca se interpreta como HTML), ventanas, fechas, texto. |
-| `herramientas/` | `preparar.ps1`, `servidor.ps1`, `web-de-prueba.ps1` (hace `../comprapp-casa-prueba` con lo de `prueba/`; no la sube) y `probar-casa.mjs` (recorrido de «Compartir mi casa» con simuladores; pide Java 21; con `--datos`, lo de compartir los datos; con `--actualizar`, pasar de la versión publicada a esta y volver: al publicar, cambiar ahí `PUBLICADA`. Una tanda detrás de otra, nunca a la vez). |
+| `herramientas/` | `preparar.ps1`, `servidor.ps1`, `web-de-prueba.ps1` (hace `../comprapp-casa-prueba` con lo de `prueba/`; no la sube) y `probar-casa.mjs` (recorrido de «Compartir mi casa» con simuladores; pide Java 21; con `--datos`, lo de compartir los datos; con `--actualizar`, pasar de la 1.6, la última sin compartir, a esta y volver. Una tanda detrás de otra, nunca a la vez). |
 | `css/cocina.css`, `cocina-dibujo.js` | La cocina de inicio, recuperada de Nevera. |
 
 Todo cambio de datos pasa por `aplicar()` o `hacer()`:

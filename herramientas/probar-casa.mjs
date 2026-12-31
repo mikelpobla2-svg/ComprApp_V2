@@ -3,7 +3,7 @@
 // Hace falta: Node 22+, Java 21 en el PATH, Chrome, openssl (viene con Git) y ../comprapp-prueba/reglas.
 // Uso: node herramientas/probar-casa.mjs           la cuenta, la casa y las invitaciones
 //      node herramientas/probar-casa.mjs --datos   compartir los datos: probar-datos.mjs
-//      node herramientas/probar-casa.mjs --actualizar   pasar de la versión publicada a esta y volver: probar-actualizar.mjs
+//      node herramientas/probar-casa.mjs --actualizar   pasar de la 1.6 a esta y volver: probar-actualizar.mjs
 // Una detrás de otra: a la vez, los simuladores de cuentas se estorban. (Guarda capturas y registros en la carpeta que imprime)
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer, request } from 'node:http';

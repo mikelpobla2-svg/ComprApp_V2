@@ -1,9 +1,22 @@
 // Textos de ayuda y versión. En cada publicación: sube VERSION un punto (1.1 -> 1.2) y
 // añade arriba una entrada a NOVEDADES. La app la enseña una vez, hasta pulsar «Entendido».
 
-export const VERSION = '1.6';
+export const VERSION = '1.7';
 
 export const NOVEDADES = [
+  {
+    version: '1.7',
+    titulo: 'Versión 1.7 · 31 dic 2026',
+    texto: 'Ahora puedes compartir tu casa.',
+    puntos: [
+      '🏡 «Compartir mi casa», en Opciones: varias personas veis y cambiáis los mismos productos, lista, compras y gastos.',
+      '🙋 Es opcional. Sin cuenta, todo sigue solo en tu móvil, como hasta ahora.',
+      '📶 También funciona sin conexión: los cambios se envían al volver internet.',
+      '🔒 Los datos de la casa se guardan en Firebase, de Google, en Madrid. Los ve toda la casa, también los gastos, y quien administra el proyecto.',
+      '↩️ Lo que tenías antes se queda aparte en tu móvil y vuelve si sales de la casa.',
+      '⏳ Al guardar un producto verás «Guardando…», para no añadirlo dos veces.',
+    ],
+  },
   {
     version: '1.6',
     titulo: 'Versión 1.6 · 30 dic 2026',
@@ -109,7 +122,7 @@ export const GUIA = [
   { titulo: '📊 Gastos', texto: 'Cada compra puede llevar nombre y reparto: solo cuenta tu parte. Si algo está mal, abre la compra y pulsa «Corregir». También verás lo que se ha tirado y los precios que han cambiado.' },
   { titulo: '🍳 Recetas', texto: 'Marca lo que hay que gastar primero y comparte el texto con tu IA para que te proponga recetas.' },
   { titulo: '💾 Copias', texto: 'Si no compartes tu casa, tus datos viven solo en este dispositivo. Exporta una copia de vez en cuando y guárdala en otro sitio.' },
-  { titulo: '🏡 Compartir mi casa', texto: 'Es opcional y está en ⚙ Opciones. Sin cuenta, todo sigue solo en tu móvil. Si compartes, los datos de la casa se guardan en Firebase, un servicio de Google, en Madrid. Los ve y los cambia toda la casa: productos, lista, compras y también los gastos. Tu correo y tu contraseña los guarda Google aparte, en Estados Unidos. Quien administra el proyecto de Firebase de esta app también puede ver los datos de las casas desde su web.' },
+  { titulo: '🏡 Compartir mi casa', texto: 'Es opcional y está en ⚙ Opciones. Sin cuenta, todo sigue solo en tu móvil. Si compartes, los datos de la casa se guardan en Firebase, un servicio de Google, en Madrid. Los ve y los cambia toda la casa: productos, lista, compras y también los gastos. Tu correo y tu contraseña los guarda Google aparte, en Estados Unidos. Quien administra el proyecto de Firebase de esta app puede ver los datos de la casa y tu correo, pero no tu contraseña.' },
 ];
 
 export const COPIAS_EN_CASA = { titulo: '💾 Copias', texto: 'Los datos de la casa los compartís entre todos. Exporta una copia de vez en cuando y guárdala en otro sitio. Lo que tenías antes sigue aparte en este móvil y vuelve si sales de la casa.' };
